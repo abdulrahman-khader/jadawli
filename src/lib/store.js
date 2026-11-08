@@ -31,7 +31,7 @@ export const cloud = () => fbReady;
 export async function boot(onUser) {
   onUserCb = onUser;
   if (mode === "cloud") {
-    fb = F.init(FIREBASE_CONFIG); fbResolve(fb);
+    fb = F.init(FIREBASE_CONFIG, location.hash.startsWith("#/remote/")); fbResolve(fb);
     fb.api.onAuthStateChanged(fb.auth, (u) => handleUser(u ? { uid: u.uid, email: u.email, name: u.displayName || "" } : null));
   } else {
     handleUser(LS.get("mt_session", null));

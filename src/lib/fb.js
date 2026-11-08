@@ -9,10 +9,13 @@ import {
   collection, doc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot,
 } from "firebase/firestore";
 
-export function init(cfg) {
+// memory: صفحة الجوال لا تحتاج نسخة محفوظة على الجهاز، وبدونها تخرج الأوامر فوراً
+// (التخزين في الجوال قد يتأخر، وتبويب تحكم قديم مفتوح في الخلفية كان يتولى الاتصال بدل التبويب الحالي)
+export function init(cfg, memory) {
   const app = initializeApp(cfg);
   let db;
-  try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  if (memory) db = initializeFirestore(app, { localCache: memoryLocalCache() });
+  else try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
   catch { db = initializeFirestore(app, { localCache: memoryLocalCache() }); } // متصفح لا يدعم التخزين المحلي
   return { auth: getAuth(app), db, api };
 }

@@ -129,9 +129,9 @@ function RemoteInner({ tok }) {
     if (tm.key !== key) { tm.key = key; tm.end = s.remain != null ? Date.now() + s.remain : 0; tm.revealAt = s.reveal ? Date.now() : 0; }
     const left = s.paused ? s.left : s.remain != null ? Math.max(0, tm.end - Date.now()) : 0;
     // إذا تأخرت شاشة العرض (مثلاً الصفحة في الخلفية) يرسل الجوال «انتهى الوقت» ثم «التالي» بنفسه
-    if (!s.reveal && !s.paused && s.remain != null && Date.now() > tm.end + 300 && tm.auto !== "to" + qid) { tm.auto = "to" + qid; send("timeout", { i: s.i }).catch(() => {}); }
-    if (s.reveal && tm.revealAt && Date.now() > tm.revealAt + REVEAL_MS + 400 && tm.auto !== "nx" + qid) { tm.auto = "nx" + qid; send("next", { i: s.i }).catch(() => {}); }
-    const q = (c, label) => ({ disabled: !!sent, onClick: () => press(c, { i: s.i }), children: spin(c, label) });
+    if (!s.reveal && !s.paused && s.remain != null && Date.now() > tm.end + 300 && tm.auto !== "to" + qid) { tm.auto = "to" + qid; send("timeout", { i: s.i, who: s.cur }).catch(() => {}); }
+    if (s.reveal && tm.revealAt && Date.now() > tm.revealAt + REVEAL_MS + 400 && tm.auto !== "nx" + qid) { tm.auto = "nx" + qid; send("next", { i: s.i, who: s.cur }).catch(() => {}); }
+    const q = (c, label) => ({ disabled: !!sent, onClick: () => press(c, { i: s.i, who: s.cur }), children: spin(c, label) });
     return (
       <Box>
         <div className="remote-top"><b>{s.name}</b><span className="text-muted-foreground">سؤال {ar(s.i + 1)} من {ar(s.total)}</span></div>
@@ -147,7 +147,7 @@ function RemoteInner({ tok }) {
             <button type="button" className="mk ok" {...q("ok", "✓ صح")} />
             <button type="button" className="mk no" {...q("no", "✗ خطأ")} /></div>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="outline" size="lg" disabled={!!sent} onClick={() => press("pause", { i: s.i })}>{s.paused ? <><Play /> متابعة</> : <><Pause /> إيقاف مؤقت</>}</Button>
+            <Button variant="outline" size="lg" disabled={!!sent} onClick={() => press("pause", { i: s.i, who: s.cur })}>{s.paused ? <><Play /> متابعة</> : <><Pause /> إيقاف مؤقت</>}</Button>
             <Button variant="outline" size="lg" onClick={toggleAns}>{showAns ? <><EyeOff /> إخفاء الجواب</> : <><Eye /> إظهار الجواب</>}</Button>
           </div>
         </>}

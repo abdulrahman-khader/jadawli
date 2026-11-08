@@ -57,6 +57,7 @@ export default function Run({ r }) {
   const goNext = () => { const nx = nextStud(); if (nx) go("run", t.id, null, nx.id, { replace: true }); else go("test", t.id); };
   const onCmd = (c, d = {}) => {
     if (c === "hello") { setQrOpen(false); toast("تم ربط الجوال ✓"); return; }
+    if (d.who && d.who !== s.id) return; // أمر متأخر وصل بعد الانتقال لطالب آخر
     if (c === "pick") { if (run.phase !== "q" && d.sid && d.sid !== s.id && db.data.students[d.sid]) go("run", t.id, null, d.sid, { replace: true }); return; }
     // تعديل الدرجة من الجوال: قلب علامة سؤال أُجيب عنه (أثناء الاختبار أو بعد انتهائه)
     if (c === "flip") {
@@ -69,12 +70,24 @@ export default function Run({ r }) {
       if (c === "start" && run.qs.length) { run.phase = "q"; begin(); }
       else if (c === "absent") { t.results = t.results || {}; t.results[s.id] = { status: "absent", at: Date.now() }; put("tests", t); goNext(); }
     } else if (run.phase === "q") {
-      if (d.i != null && d.i !== run.i) return; // أمر متأخر لسؤال سابق
+      if (d.i != null && d.i !== run.i) { late(c, d.i); return; } // أمر متأخر لسؤال سابق
+      if (run.reveal && (c === "ok" || c === "no")) { late(c, run.i); return; }
       if (c === "ok") mark(true, false); else if (c === "no") mark(false, false); else if (c === "next") next(); else if (c === "pause") togglePause();
       // الجوال انتهى عدّاده: نعتمد عليه إذا تأخر مؤقت هذا الجهاز (مثلاً الصفحة في الخلفية)
       else if (c === "timeout" && !run.paused && performance.now() - run.qStart >= total - 1500) mark(false, true);
-    } else if (run.phase === "done" && c === "nextStudent") goNext();
+    } else if (run.phase === "done") { if (c === "nextStudent") goNext(); else late(c, d.i); }
   };
+  // ضغطة صح/خطأ من الجوال وصلت بعد انتهاء وقت السؤال (الإنترنت بطيء في الجوال): نعتمد ضغطة المعلم بدل «انتهى الوقت».
+  // لا نغيّر سؤالاً علّمه المعلم بنفسه على الشاشة
+  function late(c, j) {
+    if (c !== "ok" && c !== "no") return;
+    const rr = run.phase === "done" ? t.results?.[s.id] : null;
+    const q = (rr ? rr.items : run.qs)?.[j];
+    if (!q || !q.to || j >= (rr ? rr.items.length : answered())) return;
+    q.ok = c === "ok"; q.to = false;
+    if (rr) { rr.edited = true; put("tests", t); }
+    force();
+  }
   useRemoteHost(remoteState(), onCmd);
   // عدد الأسئلة التي أُجيب عنها (السؤال الحالي يُحسب بعد ظهور جوابه)
   function answered() { return run.i + (run.reveal ? 1 : 0); }
