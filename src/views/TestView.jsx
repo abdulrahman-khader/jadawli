@@ -5,7 +5,7 @@ import { famOf, setFam } from "../lib/section.js";
 import { RemoteButton, RemoteQr, studentList } from "../components/remote-qr.jsx";
 import { go } from "../lib/router.js";
 import { n, pct, secs, grade, toast, opName, fmtDate, downloadCSV, isAr, testScope, isTables, timeText } from "../lib/util.js";
-import { testStats, sc, qText, qAns, qPlain } from "../lib/stats.js";
+import { testStats, testStudents, sc, qText, qAns, qPlain } from "../lib/stats.js";
 import {
   Shell, Avatar, Icon, Empty, Kpi, OpTag, ConfirmButton, PageHead, Panel, List, Row, RowMain, RowActions, Score, Btn, useBusy, nextFrame, Hint,
 } from "../components/app.jsx";
@@ -19,7 +19,7 @@ export default function TestView({ r }) {
   const [busyX, runX] = useBusy();
   // تحكم الجوال: من هنا يختار المعلم الطالب من جواله قبل بدء الاختبار
   const [qrOpen, setQrOpen] = useState(false);
-  useRemoteHost(t ? { phase: "list", info: `اختبار ${opName(t.op)} · ${db.data.classes[t.classId]?.name || ""}`, students: studentList(testStats(t).studs, t), ar: isAr() } : { phase: "idle" },
+  useRemoteHost(t ? { phase: "list", info: `اختبار ${opName(t.op)} · ${db.data.classes[t.classId]?.name || ""}`, students: studentList(testStudents(t), t), ar: isAr() } : { phase: "idle" },
     (cmd, d = {}) => {
       if (cmd === "hello") { setQrOpen(false); toast("تم ربط الجوال ✓"); }
       else if (cmd === "pick" && t && d.sid && db.data.students[d.sid]) go("run", t.id, null, d.sid);
@@ -27,7 +27,7 @@ export default function TestView({ r }) {
   if (t) setFam(famOf(t.op), false);
   if (!t) return <Shell title="الاختبار" back={["home"]}><Empty title="هذا الاختبار غير موجود" /></Shell>;
   const c = db.data.classes[t.classId]; const st = testStats(t);
-  const next = st.studs.find((s) => !t.results?.[s.id]);
+  const studs = testStudents(t); const next = studs.find((s) => !t.results?.[s.id]);
   const setRes = (sid, v) => { t.results = t.results || {}; if (v) t.results[sid] = v; else delete t.results[sid]; put("tests", t); };
   const csv = () => runX(async () => {
     await nextFrame();
@@ -43,14 +43,14 @@ export default function TestView({ r }) {
     <Shell title={`اختبار ${opName(t.op)}`} back={["class", t.classId, "tests"]}>
       <PageHead icon={<OpTag op={t.op} />} title={`اختبار ${opName(t.op)} · ${c?.name || ""}`} sub={fmtDate(t.date)} />
       <div className="flex flex-wrap gap-1.5"><Badge className={t.op === "div" ? "bg-div-soft text-div" : isTables(t.op) ? "bg-secondary text-primary" : "bg-warm/30 text-foreground"}>{testScope(t)}</Badge>
-        <Badge variant="outline">{n(t.count)} سؤال</Badge><Badge variant="outline">{timeText(t)}</Badge>{t.strict && <Badge className="bg-warm/30 text-foreground">استبعاد نهائي</Badge>}</div>
+        <Badge variant="outline">{n(t.count)} سؤال</Badge><Badge variant="outline">{timeText(t)}</Badge>{t.shuffle && <Badge variant="outline">ترتيب عشوائي</Badge>}{t.strict && <Badge className="bg-warm/30 text-foreground">استبعاد نهائي</Badge>}</div>
       {next && <Button variant="warm" size="xl" onClick={() => go("run", t.id, null, next.id)}><Icon name="play" /> ابدأ مع {next.name}</Button>}
       <RemoteButton className="self-start" onClick={() => setQrOpen(true)} /><RemoteQr open={qrOpen} onClose={() => setQrOpen(false)} />
       <div className="kpis"><Kpi v={pct(st.avg)} label={`المتوسط · ${grade(st.avgC, st.total)}`} /><Kpi v={pct(st.max)} label={`الأعلى · ${grade(st.best?.c, st.total)}`} />
         <Kpi v={pct(st.min)} label={`الأقل · ${grade(st.worst?.c, st.total)}`} />
         <Kpi v={`${n(st.done.length)}/${n(st.studs.length)}`} label={`أنهوا · ${n(st.absent)} غائب`} /></div>
       <h2>الطلاب</h2>
-      {st.studs.length ? <List>{st.studs.map((s) => {
+      {studs.length ? <List>{studs.map((s) => {
         const rr = t.results?.[s.id]; const x = sc(rr);
         return (
           <Row key={s.id}><Avatar name={s.name} />

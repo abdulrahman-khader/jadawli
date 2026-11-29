@@ -44,6 +44,7 @@ export default function NewTest({ r }) {
   const [swap, setSwap] = useState(st.swap);
   const [levels, setLevels] = useState(last && !isTables(last.op) ? testLevels(last) : [1]);
   const [noTime, setNoTime] = useState(false);
+  const [shuffleS, setShuffleS] = useState(!!last?.shuffle); // ترتيب الطلاب عشوائي (يتذكر آخر اختبار)
   if (!c) return <Shell title="اختبار جديد" back={["home"]}><Empty title="هذا الفصل غير موجود" /></Shell>;
 
   // الأسئلة المختلفة فعلاً (٤ × ٥ و٥ × ٤ سؤال واحد) وعدد الصعبة منها
@@ -54,7 +55,7 @@ export default function NewTest({ r }) {
     if (tb && !tables.length) { toast("اختر جدولاً واحداً على الأقل"); return; }
     if (!tb && !levels.length) { toast("اختر نوع أعداد واحداً على الأقل"); return; }
     // seconds = ٠ يعني بدون وقت
-    const t = { id: uid(), classId: c.id, op, tables: tb ? tables.slice().sort((a, b) => a - b) : [], maxM: 10, strict: tb && strict, count: clamp(count, 1, 100), seconds: noTime ? 0 : clamp(seconds, 3, 60), swap: tb && swap, date: Date.now(), results: {} };
+    const t = { id: uid(), classId: c.id, op, tables: tb ? tables.slice().sort((a, b) => a - b) : [], maxM: 10, strict: tb && strict, count: clamp(count, 1, 100), seconds: noTime ? 0 : clamp(seconds, 3, 60), swap: tb && swap, shuffle: shuffleS, date: Date.now(), results: {} };
     if (!tb) { t.levels = LEVEL_KEYS.filter((k) => levels.includes(k)); t.level = t.levels[0]; }
     put("tests", t); toast("أُنشئ الاختبار"); go("test", t.id);
   }
@@ -106,6 +107,7 @@ export default function NewTest({ r }) {
           <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="cnt">عدد الأسئلة لكل طالب</label><Stepper id="cnt" value={count} set={setCount} lo={1} hi={100} /></div>
           <SwitchRow checked={noTime} onChange={setNoTime} title="بدون وقت" desc="لا يظهر عدّاد، ويبقى السؤال حتى تضغط صح أو خطأ." />
           {!noTime && <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="sec">زمن السؤال (ثانية)</label><Stepper id="sec" value={seconds} set={setSeconds} lo={3} hi={60} /></div>}
+          <SwitchRow checked={shuffleS} onChange={setShuffleS} title="ترتيب الطلاب عشوائي" desc="عند الإيقاف: يُختبر الطلاب بالترتيب الأبجدي." />
           {op === "mul" && <SwitchRow checked={swap} onChange={setSwap} title="خلط ترتيب العددين في الضرب" desc="مثل ٤ × ٣ بدل ٣ × ٤" />}
         </Panel>
         <Btn size="xl"><Icon name="play" /> إنشاء الاختبار</Btn>

@@ -3,6 +3,10 @@ import { db } from "./store.js";
 import { n, pct, grade, fmtDate, shuffle, T10, isTables, testLevels } from "./util.js";
 
 export const classStudents = (cid) => Object.values(db.data.students).filter((s) => s.classId === cid).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+// ترتيب الطلاب في الاختبار: أبجدي، أو عشوائي إذا اختاره المعلم (t.shuffle). العشوائي ثابت لكل اختبار
+// (مبني على رقم الاختبار ورقم الطالب) فلا يتغير بين الطلاب، والطالب الجديد يأخذ مكاناً فيه تلقائياً
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+export const testStudents = (t) => { const ss = classStudents(t.classId); return t.shuffle ? ss.sort((a, b) => hash(t.id + a.id) - hash(t.id + b.id)) : ss; };
 // fam: "x" أو "pm" لاختبارات قسم واحد فقط
 export const classTests = (cid, fam) => Object.values(db.data.tests).filter((t) => t.classId === cid && (!fam || (fam === "x") === isTables(t.op))).sort((a, b) => b.date - a.date);
 

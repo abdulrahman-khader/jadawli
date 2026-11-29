@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { db, put } from "../lib/store.js";
 import { go } from "../lib/router.js";
 import { n, pct, secs, opName, toast, isAr, testScope } from "../lib/util.js";
-import { classStudents, makeQuestions, sc, qText, qAns } from "../lib/stats.js";
+import { testStudents, makeQuestions, sc, qText, qAns } from "../lib/stats.js";
 import { Shell, Avatar, Icon, Empty, ConfirmButton } from "../components/app.jsx";
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
@@ -54,7 +54,7 @@ export default function Run({ r }) {
 
   // تحكم الجوال
   const [qrOpen, setQrOpen] = useState(false);
-  const nextStud = () => (t ? classStudents(t.classId).find((z) => !t.results?.[z.id] && z.id !== s?.id) : null);
+  const nextStud = () => (t ? testStudents(t).find((z) => !t.results?.[z.id] && z.id !== s?.id) : null);
   const goNext = () => { const nx = nextStud(); if (nx) go("run", t.id, null, nx.id, { replace: true }); else go("test", t.id); };
   const onCmd = (c, d = {}) => {
     if (c === "hello") { setQrOpen(false); toast("تم ربط الجوال ✓"); return; }
@@ -105,7 +105,7 @@ export default function Run({ r }) {
       left: timed && q && run.paused ? total - (run.pausedAt - run.qStart) : null, secs: t.seconds,
       score: x ? `${n(x.c)}/${n(x.total)}` : null, pct: x ? pct(x.p) : null, avg: x ? secs(x.avgMs) : null,
       wrong: x ? t.results[s.id].items.filter((w) => !w.ok).map((w) => ({ q: qText(w), a: n(qAns(w)), to: !!w.to })) : null, next: run.phase !== "q" ? nextStud()?.name || null : null, ar: isAr(),
-      cur: s.id, students: run.phase !== "q" ? studentList(classStudents(t.classId), t) : null,
+      cur: s.id, students: run.phase !== "q" ? studentList(testStudents(t), t) : null,
       items: done ? done.map((w) => ({ q: qText(w), a: n(qAns(w)), ok: !!w.ok, to: !!w.to })) : null,
     };
   }
@@ -128,7 +128,7 @@ export default function Run({ r }) {
 
   if (run.phase === "done") {
     // الدرجة لا تظهر على الشاشة المعروضة للطلاب: تظهر في جوال المعلم، وفي صفحة الاختبار والتقارير
-    const nx = classStudents(t.classId).find((z) => !t.results?.[z.id]);
+    const nx = testStudents(t).find((z) => !t.results?.[z.id]);
     return (
       <Shell title="انتهى الاختبار" back={back}><div className="run">
         <Avatar name={s.name} className="size-16 rounded-2xl text-2xl" /><h1 className="text-4xl">{s.name}</h1>
