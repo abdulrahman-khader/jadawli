@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { db, put, settings } from "../lib/store.js";
 import { go } from "../lib/router.js";
-import { n, pct, uid, toast, T10, isTables, LEVELS } from "../lib/util.js";
+import { n, pct, uid, toast, T10, isTables, LEVELS, LEVEL_KEYS, testLevels } from "../lib/util.js";
 import { classTests, uniquePool, factLevel } from "../lib/stats.js";
 import { cn } from "../lib/utils.js";
 import { getFam, FAM_NAME } from "../lib/section.js";
@@ -12,6 +12,8 @@ import { Switch } from "../components/ui/switch.jsx";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group.jsx";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || lo));
+// مثال لكل نوع أعداد
+const LEVEL_EX = { add: { 1: [7, 5], 3: [47, 5], 2: [47, 25] }, sub: { 1: [9, 4], 3: [43, 8], 2: [83, 36] } };
 function Stepper({ id, value, set, lo, hi }) {
   return (
     <div className="flex items-center gap-1.5">
@@ -40,7 +42,8 @@ export default function NewTest({ r }) {
   const [count, setCount] = useState(st.count);
   const [seconds, setSeconds] = useState(st.seconds);
   const [swap, setSwap] = useState(st.swap);
-  const [level, setLevel] = useState(last?.level || 1);
+  const [levels, setLevels] = useState(last && !isTables(last.op) ? testLevels(last) : [1]);
+  const [noTime, setNoTime] = useState(false);
   if (!c) return <Shell title="اختبار جديد" back={["home"]}><Empty title="هذا الفصل غير موجود" /></Shell>;
 
   // الأسئلة المختلفة فعلاً (٤ × ٥ و٥ × ٤ سؤال واحد) وعدد الصعبة منها
@@ -49,8 +52,10 @@ export default function NewTest({ r }) {
     e.preventDefault();
     const tb = isTables(op);
     if (tb && !tables.length) { toast("اختر جدولاً واحداً على الأقل"); return; }
-    const t = { id: uid(), classId: c.id, op, tables: tb ? tables.slice().sort((a, b) => a - b) : [], maxM: 10, strict: tb && strict, count: clamp(count, 1, 100), seconds: clamp(seconds, 3, 60), swap: tb && swap, date: Date.now(), results: {} };
-    if (!tb) t.level = level;
+    if (!tb && !levels.length) { toast("اختر نوع أعداد واحداً على الأقل"); return; }
+    // seconds = ٠ يعني بدون وقت
+    const t = { id: uid(), classId: c.id, op, tables: tb ? tables.slice().sort((a, b) => a - b) : [], maxM: 10, strict: tb && strict, count: clamp(count, 1, 100), seconds: noTime ? 0 : clamp(seconds, 3, 60), swap: tb && swap, date: Date.now(), results: {} };
+    if (!tb) { t.levels = LEVEL_KEYS.filter((k) => levels.includes(k)); t.level = t.levels[0]; }
     put("tests", t); toast("أُنشئ الاختبار"); go("test", t.id);
   }
   const opItem = "h-14 rounded-xl border-2 text-base data-[state=on]:text-white";
@@ -70,13 +75,15 @@ export default function NewTest({ r }) {
             </>}
           </ToggleGroup>
         </Panel>
-        {!tb && <Panel title="نوع الأعداد">
-          <ToggleGroup type="single" value={String(level)} onValueChange={(v) => v && setLevel(+v)} className="grid w-full grid-cols-2 gap-2" dir="rtl">
-            {[1, 2].map((k) => <ToggleGroupItem key={k} value={String(k)} className="flex h-auto flex-col gap-0.5 rounded-xl border-2 py-3 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-              <b className="text-base">{LEVELS[k]}</b><span className="font-display text-lg opacity-80" dir="rtl">{k === 1 ? (op === "add" ? `${n(7)} + ${n(5)}` : `${n(9)} − ${n(4)}`) : (op === "add" ? `${n(47)} + ${n(25)}` : `${n(83)} − ${n(36)}`)}</span>
+        {!tb && <Panel title="نوع الأعداد" action={<Button type="button" variant="outline" size="sm" onClick={() => setLevels(LEVEL_KEYS.slice())}>الكل</Button>}>
+          <ToggleGroup type="multiple" value={levels.map(String)} onValueChange={(v) => setLevels(v.map(Number))} className="grid w-full grid-cols-3 gap-2" dir="rtl">
+            {LEVEL_KEYS.map((k) => <ToggleGroupItem key={k} value={String(k)} className="flex h-auto flex-col gap-0.5 rounded-xl border-2 border-dashed bg-background px-1 py-3 data-[state=on]:border-solid data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+              <b className="text-sm sm:text-base">{LEVELS[k]}</b><span className="font-display text-lg opacity-80" dir="rtl">{LEVEL_EX[op][k].map(n).join(op === "add" ? " + " : " − ")}</span>
             </ToggleGroupItem>)}
           </ToggleGroup>
-          <p className="text-sm text-muted-foreground">{level === 1 ? `أعداد من ${n(1)} إلى ${n(9)}.` : `أعداد من ${n(10)} إلى ${n(99)}.`}{op === "sub" ? " في الطرح يكون العدد الأول أكبر دائماً، فلا يطلع ناتج سالب." : ""}</p>
+          <p className="text-sm text-muted-foreground">{!levels.length ? <span className="text-destructive">اختر نوعاً واحداً على الأقل.</span>
+            : levels.length > 1 ? "تُوزّع الأسئلة على الأنواع المختارة بالتساوي." : { 1: `أعداد من ${n(1)} إلى ${n(9)}.`, 3: `عدد من ${n(10)} إلى ${n(99)} مع عدد من ${n(1)} إلى ${n(9)}.`, 2: `أعداد من ${n(10)} إلى ${n(99)}.` }[levels[0]]}
+            {op === "sub" ? " في الطرح يكون العدد الأول أكبر دائماً، فلا يطلع ناتج سالب." : ""}</p>
         </Panel>}
         {tb && <>
         <Panel title="الجداول" action={<div className="flex flex-wrap gap-1.5">
@@ -97,7 +104,8 @@ export default function NewTest({ r }) {
         <p className="rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground"><b className="text-foreground">توزيع الأسئلة لكل طالب:</b> {pct(40)} صعبة · {pct(40)} متوسطة · {pct(20)} سهلة، ولا يتكرر السؤال على الطالب نفسه (إذا جاءه {n(4)} × {n(5)} لا يأتيه {n(5)} × {n(4)}).</p>
         <Panel title="الإعدادات">
           <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="cnt">عدد الأسئلة لكل طالب</label><Stepper id="cnt" value={count} set={setCount} lo={1} hi={100} /></div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="sec">زمن السؤال (ثانية)</label><Stepper id="sec" value={seconds} set={setSeconds} lo={3} hi={60} /></div>
+          <SwitchRow checked={noTime} onChange={setNoTime} title="بدون وقت" desc="لا يظهر عدّاد، ويبقى السؤال حتى تضغط صح أو خطأ." />
+          {!noTime && <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="sec">زمن السؤال (ثانية)</label><Stepper id="sec" value={seconds} set={setSeconds} lo={3} hi={60} /></div>}
           {op === "mul" && <SwitchRow checked={swap} onChange={setSwap} title="خلط ترتيب العددين في الضرب" desc="مثل ٤ × ٣ بدل ٣ × ٤" />}
         </Panel>
         <Btn size="xl"><Icon name="play" /> إنشاء الاختبار</Btn>

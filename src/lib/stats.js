@@ -1,6 +1,6 @@
 // الحسابات: الدرجات، الإحصاءات، توليد الأسئلة
 import { db } from "./store.js";
-import { n, pct, grade, fmtDate, shuffle, T10, isTables } from "./util.js";
+import { n, pct, grade, fmtDate, shuffle, T10, isTables, testLevels } from "./util.js";
 
 export const classStudents = (cid) => Object.values(db.data.students).filter((s) => s.classId === cid).sort((a, b) => a.name.localeCompare(b.name, "ar"));
 // fam: "x" أو "pm" لاختبارات قسم واحد فقط
@@ -101,6 +101,11 @@ export function arithLevel(op, a, b, level) {
     if (op === "add") return (a % 10) + (b % 10) < 10 ? "easy" : a + b < 100 ? "mid" : "hard";
     const gap = (b % 10) - (a % 10); return gap <= 0 ? "easy" : gap <= 4 ? "mid" : "hard";
   }
+  // عدد مع عددين: بدون حمل/استلاف سهل، ومعه متوسط إذا كان العدد الصغير ٥ أو أقل، وصعب إذا ٦ أو أكثر
+  if (level === 3) {
+    const one = Math.min(a, b), cross = op === "add" ? (a % 10) + (b % 10) >= 10 : a % 10 < b;
+    return !cross ? "easy" : one <= 5 ? "mid" : "hard";
+  }
   if (op === "add") { const s = a + b; return s <= 10 ? "easy" : a === b || Math.abs(a - b) === 1 || Math.max(a, b) === 9 ? "mid" : "hard"; }
   return b <= 2 || a === b || a - b <= 1 ? "easy" : b >= 4 && a - b >= 3 ? "hard" : "mid";
 }
@@ -133,24 +138,31 @@ function spread(list, same) {
   return out;
 }
 
-function arithQuestions(t) {
-  const level = t.level || 1; const mk = (a, b) => ({ t: a, m: b, op: t.op, sw: false, ok: null, ms: 0, to: false });
-  const key = (a, b) => (t.op === "add" ? Math.min(a, b) + "|" + Math.max(a, b) : a + "|" + b);
+// أسئلة نوع أعداد واحد مقسّمة حسب الصعوبة: كل سؤال [العدد الأول، الثاني، النوع]
+function levelBuckets(op, level, count) {
+  const key = (a, b) => (op === "add" ? Math.min(a, b) + "|" + Math.max(a, b) : a + "|" + b);
   const buckets = { hard: [], mid: [], easy: [] }; const seen = new Set();
-  const addQ = (a, b) => { const k = key(a, b); if (seen.has(k)) return; seen.add(k); buckets[arithLevel(t.op, a, b, level)].push([a, b]); };
-  if (level === 1) { for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) if (t.op === "add" || b <= a) addQ(a, b); }
+  const addQ = (a, b) => { const k = key(a, b); if (seen.has(k)) return; seen.add(k); buckets[arithLevel(op, a, b, level)].push([a, b, level]); };
+  if (level === 1) { for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) if (op === "add" || b <= a) addQ(a, b); }
+  else if (level === 3) { for (let a = 10; a <= 99; a++) for (let b = 1; b <= 9; b++) addQ(a, b); } // في الطرح العدد الأول (من منزلتين) أكبر دائماً
   else {
     // أعداد من منزلتين: نسحب عينة كبيرة كافية لكل مستوى
     const r = () => 10 + Math.floor(Math.random() * 90);
-    for (let i = 0; i < 4000 && (buckets.hard.length < t.count || buckets.mid.length < t.count || buckets.easy.length < t.count); i++) {
-      let a = r(), b = r(); if (t.op === "sub") { if (a === b) continue; if (b > a) [a, b] = [b, a]; } addQ(a, b);
+    for (let i = 0; i < 4000 && (buckets.hard.length < count || buckets.mid.length < count || buckets.easy.length < count); i++) {
+      let a = r(), b = r(); if (op === "sub") { if (a === b) continue; if (b > a) [a, b] = [b, a]; } addQ(a, b);
     }
   }
-  let picked = pickByLevel(buckets, t.count);
+  return buckets;
+}
+function arithQuestions(t) {
+  const mk = (a, b, lv) => ({ t: a, m: b, lv, op: t.op, sw: false, ok: null, ms: 0, to: false });
+  // عند اختيار أكثر من نوع نوزّع الأسئلة عليها بالتساوي، والباقي على أنواع عشوائية
+  const lvs = shuffle(testLevels(t).slice()); let picked = [];
+  lvs.forEach((lv, i) => { const k = Math.floor(t.count / lvs.length) + (i < t.count % lvs.length ? 1 : 0); if (k) picked.push(...pickByLevel(levelBuckets(t.op, lv, k), k)); });
   if (!picked.length) return [];
-  while (picked.length < t.count) picked = picked.concat(shuffle(picked).slice(0, t.count - picked.length)); // نادر: أسئلة مختلفة غير كافية
+  while (picked.length < t.count) picked = picked.concat(shuffle(picked.slice()).slice(0, t.count - picked.length)); // نادر: أسئلة مختلفة غير كافية
   // في الجمع نعرض العددين بترتيب عشوائي (٥ + ٤ أو ٤ + ٥)، والسؤال نفسه لا يتكرر
-  return spread(picked, (x, y) => x[0] === y[0] && x[1] === y[1]).map(([a, b]) => (t.op === "add" && Math.random() < 0.5 ? mk(b, a) : mk(a, b)));
+  return spread(picked, (x, y) => x[0] === y[0] && x[1] === y[1]).map(([a, b, lv]) => (t.op === "add" && Math.random() < 0.5 ? mk(b, a, lv) : mk(a, b, lv)));
 }
 export function makeQuestions(t) {
   if (!isTables(t.op)) return arithQuestions(t);

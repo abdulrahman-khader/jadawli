@@ -17,7 +17,8 @@ export default function Run({ r }) {
   const R = useRef(null);
   if (!R.current && t) R.current = { phase: "ready", qs: makeQuestions(t), i: 0, paused: false, reveal: false, qStart: 0, pausedAt: 0, left: t.seconds * 1000, tok: 0 };
   const [, force] = useReducer((x) => x + 1, 0);
-  const run = R.current; const total = (t?.seconds || 10) * 1000;
+  // بدون وقت (seconds = ٠): لا عدّاد ولا «انتهى الوقت»، والزمن الكلي لا نهائي
+  const run = R.current; const timed = t?.seconds !== 0; const total = timed ? (t?.seconds || 10) * 1000 : Infinity;
 
   const begin = () => { run.qStart = performance.now(); run.left = total; run.remain = total; run.seg = (run.seg || 0) + 1; run.paused = false; run.reveal = false; force(); };
   const finish = () => { t.results = t.results || {}; t.results[s.id] = { status: "done", items: run.qs, at: Date.now() }; put("tests", t); run.phase = "done"; force(); window.scrollTo(0, 0); };
@@ -37,7 +38,7 @@ export default function Run({ r }) {
   const fns = useRef({}); fns.current = { mark, next };
   useEffect(() => {
     const id = setInterval(() => {
-      if (!run || run.phase !== "q" || run.paused || run.reveal) return;
+      if (!timed || !run || run.phase !== "q" || run.paused || run.reveal) return;
       run.left = Math.max(0, total - (performance.now() - run.qStart));
       if (run.left <= 0) fns.current.mark(false, true); else force();
     }, 100);
@@ -100,8 +101,8 @@ export default function Run({ r }) {
       phase: run.phase, name: s.name, info: `اختبار ${opName(t.op)} · ${testScope(t)}`, i: run.i, total: run.qs.length,
       q: q ? qText(q) : null, ans: q ? n(qAns(q)) : null, div: q?.op === "div", reveal: !!run.reveal, ok: q?.ok ?? null, to: !!q?.to,
       // remain: الوقت الباقي لحظة بدء السؤال أو استئنافه، والجوال يعدّ بساعته هو (ساعتا الجهازين قد تختلفان)
-      paused: !!run.paused, remain: q && !run.paused && !run.reveal ? Math.round(run.remain) : null, seg: run.seg || 0,
-      left: q && run.paused ? total - (run.pausedAt - run.qStart) : null, secs: t.seconds,
+      paused: !!run.paused, remain: timed && q && !run.paused && !run.reveal ? Math.round(run.remain) : null, seg: run.seg || 0,
+      left: timed && q && run.paused ? total - (run.pausedAt - run.qStart) : null, secs: t.seconds,
       score: x ? `${n(x.c)}/${n(x.total)}` : null, pct: x ? pct(x.p) : null, avg: x ? secs(x.avgMs) : null,
       wrong: x ? t.results[s.id].items.filter((w) => !w.ok).map((w) => ({ q: qText(w), a: n(qAns(w)), to: !!w.to })) : null, next: run.phase !== "q" ? nextStud()?.name || null : null, ar: isAr(),
       cur: s.id, students: run.phase !== "q" ? studentList(classStudents(t.classId), t) : null,
@@ -118,7 +119,7 @@ export default function Run({ r }) {
     <Shell title="الاختبار" back={back}><div className="run">
       <Avatar name={s.name} className="size-16 rounded-2xl text-2xl" /><h1 className="text-4xl">{s.name}</h1>
       <p className="text-muted-foreground">اختبار {opName(t.op)} · {testScope(t)}</p>
-      <p>{n(run.qs.length)} سؤالاً · {n(t.seconds)} ثوانٍ لكل سؤال. إذا انتهى الوقت يُحسب السؤال خطأ.</p>
+      <p>{n(run.qs.length)} سؤالاً · {timed ? `${n(t.seconds)} ثوانٍ لكل سؤال. إذا انتهى الوقت يُحسب السؤال خطأ.` : "بدون وقت: السؤال يبقى حتى تضغط صح أو خطأ."}</p>
       <Button variant="warm" size="xl" className="h-16 text-xl" disabled={!run.qs.length}
         onClick={() => { run.phase = "q"; begin(); }}><Icon name="play" /> ابدأ الآن</Button>
       {remoteBtn}
@@ -150,9 +151,9 @@ export default function Run({ r }) {
       <div className="run-top"><span className="run-name">{s.name}</span><span className="font-display tabular-nums text-muted-foreground">سؤال {n(run.i + 1)} من {n(run.qs.length)}</span>
         {rv ? <span /> : <Button variant="outline" size="sm" onClick={togglePause}>{run.paused ? "متابعة" : "إيقاف مؤقت"}</Button>}</div>
       <div className="prog"><i style={{ width: (run.i * 100) / run.qs.length + "%" }} /></div>
-      <div className={"timer-ring " + (left <= 3000 ? "low" : "")}><svg viewBox="0 0 120 120"><circle className="bg" cx="60" cy="60" r="52" />
+      {timed && <div className={"timer-ring " + (left <= 3000 ? "low" : "")}><svg viewBox="0 0 120 120"><circle className="bg" cx="60" cy="60" r="52" />
         <circle className="fg" cx="60" cy="60" r="52" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - left / total)} /></svg>
-        <div className="secs">{n(Math.ceil(left / 1000))}</div></div>
+        <div className="secs">{n(Math.ceil(left / 1000))}</div></div>}
       <div className={"question " + (q.op === "div" ? "div " : "") + (rv ? (q.ok ? "r-ok" : "r-no") : "")} dir="rtl">{qText(q)} = <span className="qa">{rv ? n(qAns(q)) : "؟"}</span></div>
       {rv ? <div className={"reveal " + (q.ok ? "ok" : "no")}><b>{q.to ? "انتهى الوقت" : q.ok ? "✓ إجابة صحيحة" : "✗ إجابة خاطئة"}</b>
         <Button variant="outline" size="lg" onClick={next}>{run.i + 1 < run.qs.length ? "السؤال التالي" : "عرض النتيجة"}</Button></div>

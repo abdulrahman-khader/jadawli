@@ -4,7 +4,7 @@ import { useRemoteHost } from "../lib/remote.js";
 import { famOf, setFam } from "../lib/section.js";
 import { RemoteButton, RemoteQr, studentList } from "../components/remote-qr.jsx";
 import { go } from "../lib/router.js";
-import { n, pct, secs, grade, toast, opName, fmtDate, downloadCSV, isAr, testScope, isTables } from "../lib/util.js";
+import { n, pct, secs, grade, toast, opName, fmtDate, downloadCSV, isAr, testScope, isTables, timeText } from "../lib/util.js";
 import { testStats, sc, qText, qAns, qPlain } from "../lib/stats.js";
 import {
   Shell, Avatar, Icon, Empty, Kpi, OpTag, ConfirmButton, PageHead, Panel, List, Row, RowMain, RowActions, Score, Btn, useBusy, nextFrame, Hint,
@@ -43,7 +43,7 @@ export default function TestView({ r }) {
     <Shell title={`اختبار ${opName(t.op)}`} back={["class", t.classId, "tests"]}>
       <PageHead icon={<OpTag op={t.op} />} title={`اختبار ${opName(t.op)} · ${c?.name || ""}`} sub={fmtDate(t.date)} />
       <div className="flex flex-wrap gap-1.5"><Badge className={t.op === "div" ? "bg-div-soft text-div" : isTables(t.op) ? "bg-secondary text-primary" : "bg-warm/30 text-foreground"}>{testScope(t)}</Badge>
-        <Badge variant="outline">{n(t.count)} سؤال</Badge><Badge variant="outline">{n(t.seconds)} ثوانٍ للسؤال</Badge>{t.strict && <Badge className="bg-warm/30 text-foreground">استبعاد نهائي</Badge>}</div>
+        <Badge variant="outline">{n(t.count)} سؤال</Badge><Badge variant="outline">{timeText(t)}</Badge>{t.strict && <Badge className="bg-warm/30 text-foreground">استبعاد نهائي</Badge>}</div>
       {next && <Button variant="warm" size="xl" onClick={() => go("run", t.id, null, next.id)}><Icon name="play" /> ابدأ مع {next.name}</Button>}
       <RemoteButton className="self-start" onClick={() => setQrOpen(true)} /><RemoteQr open={qrOpen} onClose={() => setQrOpen(false)} />
       <div className="kpis"><Kpi v={pct(st.avg)} label={`المتوسط · ${grade(st.avgC, st.total)}`} /><Kpi v={pct(st.max)} label={`الأعلى · ${grade(st.best?.c, st.total)}`} />

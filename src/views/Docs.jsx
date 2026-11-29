@@ -1,7 +1,7 @@
 import { useReducer, useState } from "react";
 import { db, settings, displayName } from "../lib/store.js";
 import { go, bulk } from "../lib/router.js";
-import { n, pct, secs, grade, opName, fmtDate, shuffle, scoreColor, T10, toast, testScope, isTables } from "../lib/util.js";
+import { n, pct, secs, grade, opName, fmtDate, shuffle, scoreColor, T10, toast, testScope, isTables, timeText } from "../lib/util.js";
 import { testStats, sc, qText, classStudents, classAgg, reportIds, periodText, studentAgg, pctG, gradeOf } from "../lib/stats.js";
 import { planData, TRICKS, explainFact, splitFact, targetFacts } from "../lib/plan.js";
 import { getFam } from "../lib/section.js";
@@ -40,7 +40,7 @@ function TestDoc({ t }) {
   return <>
     <section className="sheet"><DocHead />
       <h1 className="dtitle">تقرير اختبار {opName(t.op)} · {c?.name}</h1>
-      <p className="dsub">{fmtDate(t.date)} · {testScope(t)} · {n(t.count)} سؤال · {n(t.seconds)} ثوانٍ للسؤال{t.strict ? " · استبعاد نهائي" : ""}</p>
+      <p className="dsub">{fmtDate(t.date)} · {testScope(t)} · {n(t.count)} سؤال · {timeText(t)}{t.strict ? " · استبعاد نهائي" : ""}</p>
       <div className="kpis"><Kpi v={pct(st.avg)} label={`المتوسط · ${grade(st.avgC, st.total)}`} /><Kpi v={pct(st.max)} label={`الأعلى · ${grade(st.best?.c, st.total)}`} />
         <Kpi v={pct(st.min)} label={`الأقل · ${grade(st.worst?.c, st.total)}`} /><Kpi v={`${n(st.done.length)}/${n(st.studs.length)}`} label={`أنهوا · ${n(st.absent)} غائب`} /></div>
       <Sec title="درجات الطلاب"><HBars items={ranked.map((d) => ({ label: d.s.name, p: d.x.p, v: `${grade(d.x.c, d.x.total)} · ${pct(d.x.p)}` }))} /></Sec>
@@ -274,15 +274,17 @@ function ArithSheetDoc({ d }) {
   const tg = arithTargets(d); const chal = arithChallenge(d, tg);
   const sym = (op) => (op === "add" ? "+" : "−");
   const l2 = [...sampleSkill(null, 2, mainOp), ...sampleSkill(null, 2, mainOp)].slice(0, 6);
+  // أعداد من منزلتين ليست من مضاعفات العشرة (لتمرين الوصول إلى العشرة)
+  const tens = shuffle(Array.from({ length: 90 }, (_, i) => i + 11).filter((x) => x % 10 && x < 100)).slice(0, 9);
   return <>
     <section className="sheet"><DocHead />
       <h1 className="dtitle">ورقة عمل علاجية · {FAM_NAME.pm}</h1>
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div>الفصل: <b>{c?.name}</b></div><div /></div>
       <div className="goal"><b>هدفي هذا الأسبوع أن أتقن:</b> {tg.map((q, i) => <span className="gchip" dir="rtl" key={i}>{arithText(q)} = {n(arithAns(q))}</span>)}</div>
-      <Sec title="١. أرى وأفهم"><p className="hint">{[tg.slice(0, 3).some((q) => q.level !== 2) && "كل نقطة تمثل واحداً. في الجمع نكمّل العشرة أولاً، وفي الطرح نشطب ما نطرحه ونعدّ الباقي.", tg.slice(0, 3).some((q) => q.level === 2) && "في الأعداد الكبيرة نفكّك كل عدد إلى عشرات (بالأخضر) وآحاد (بالبرتقالي)."].filter(Boolean).join(" ")}</p>
+      <Sec title="١. أرى وأفهم"><p className="hint">{[tg.slice(0, 3).some((q) => (q.level || 1) === 1) && "كل نقطة تمثل واحداً. في الجمع نكمّل العشرة أولاً، وفي الطرح نشطب ما نطرحه ونعدّ الباقي.", tg.slice(0, 3).some((q) => q.level === 3) && "مع العدد الكبير نكمّل إلى العشرة التالية في الجمع، وننزل إلى العشرة في الطرح.", tg.slice(0, 3).some((q) => q.level === 2) && "في الأعداد الكبيرة نفكّك كل عدد إلى عشرات (بالأخضر) وآحاد (بالبرتقالي)."].filter(Boolean).join(" ")}</p>
         <div className="arrays">{tg.slice(0, 3).map((q, i) => (
           <div className="acard" key={i}><div className="eq" dir="rtl">{arithText(q)} = {n(arithAns(q))}</div>
-            {q.level === 2 ? <p className="split" dir="rtl"><PlaceSplit q={q} /></p> : <><TenFrame q={q} /><p className="split">{explainArith(q, 1)}</p></>}</div>))}</div></Sec>
+            {q.level === 2 ? <p className="split" dir="rtl"><PlaceSplit q={q} /></p> : q.level === 3 ? <p className="split">{explainArith(q, 3)}</p> : <><TenFrame q={q} /><p className="split">{explainArith(q, 1)}</p></>}</div>))}</div></Sec>
       <Sec title="٢. انظر · غطِّ · اكتب · تحقّق">
         <p className="hint">اقرأ السؤال وجوابه بصوت مرتفع، ثم غطِّه أو اطوِ الورقة على الخط المنقّط، واكتبه من ذاكرتك، ثم اكشفه وضع ✓ إذا كان صحيحاً.</p>
         <table className="ccc"><thead><tr><th>الحقيقة</th><th className="fold" /><th>المحاولة ١</th><th>✓</th><th>المحاولة ٢</th><th>✓</th><th>المحاولة ٣</th><th>✓</th></tr></thead>
@@ -300,6 +302,9 @@ function ArithSheetDoc({ d }) {
             const txt = q.op === "add" ? `${n(q.t)} + ${n(q.m)} = ${n(Math.floor(q.t / 10) * 10)} + ${n(T)} + ${n(q.t % 10)} + ${n(O)} =` : `${n(q.t)} − ${n(q.m)} = ${n(q.t)} − ${n(T)} − ${n(O)} =`;
             return <div className="blank" dir="rtl" key={i}><span>{txt}</span><span className="ln" /></div>;
           })}</div></Sec>
+        : mainLevel === 3
+        ? <Sec title={mainOp === "add" ? "٤. كمّل إلى العشرة التالية" : "٤. انزل إلى العشرة"}><div className="ladder">{tens.map((x) => <div className="rung" dir="rtl" key={x}>
+          <span>{n(x)} {sym(mainOp)}</span><span className="ln" /><span>= {n(mainOp === "add" ? x + 10 - (x % 10) : x - (x % 10))}</span></div>)}</div></Sec>
         : <Sec title={mainOp === "add" ? "٤. أصدقاء العشرة" : "٤. الطرح من العشرة"}><div className="ladder">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <div className="rung" dir="rtl" key={k}>
           <span>{mainOp === "add" ? `${n(k)} +` : `${n(10)} − ${n(k)} =`}</span><span className="ln" />{mainOp === "add" && <span>= {n(10)}</span>}</div>)}</div></Sec>}
       <Sec title="٥. تحدي الدقيقة"><p className="hint">حلّ الأسئلة في دقيقة واحدة. الزمن: ........ ثانية · الصحيح: ........ من {n(12)}</p>

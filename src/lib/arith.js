@@ -1,6 +1,6 @@
 // الخطة العلاجية وورقة العمل للجمع والطرح: تصنيف الأخطاء حسب المهارة، وشرح طريقة الحل
 import { db } from "./store.js";
-import { n, isTables, shuffle } from "./util.js";
+import { n, isTables, shuffle, qLevel } from "./util.js";
 import { studentHistory, commonTotal } from "./stats.js";
 
 // عائلة الاختبار: x = الضرب والقسمة، pm = الجمع والطرح
@@ -15,6 +15,7 @@ const borrow = (q) => q.t % 10 < q.m % 10;
 export function skillOf(q, level) {
   const a = q.t, b = q.m;
   if (level === 2) return q.op === "add" ? (carry(q) ? "addCarry" : "addNo") : borrow(q) ? "subBorrow" : "subNo";
+  if (level === 3) return q.op === "add" ? (carry(q) ? "add1Carry" : "add1No") : borrow(q) ? "sub1Borrow" : "sub1No";
   if (q.op === "add") {
     if (a === b) return "doubles";
     if (Math.abs(a - b) === 1) return "nearDoubles";
@@ -41,7 +42,14 @@ export const SKILLS = {
   addCarry: { name: "جمع عددين مع حمل", trick: () => `إذا صار مجموع الآحاد ${n(10)} أو أكثر فهو عشرة جديدة تُضاف للعشرات: ${n(47)} + ${n(25)}: الآحاد ${n(7)} + ${n(5)} = ${n(12)}، والعشرات ${n(40)} + ${n(20)} = ${n(60)}، والجواب ${n(60)} + ${n(12)} = ${n(72)}.` },
   subNo: { name: "طرح عددين بدون استلاف", trick: () => `اطرح الآحاد من الآحاد والعشرات من العشرات: ${n(86)} − ${n(32)}: ${n(80)} − ${n(30)} = ${n(50)} و${n(6)} − ${n(2)} = ${n(4)}، والجواب ${n(54)}.` },
   subBorrow: { name: "طرح عددين مع استلاف", trick: () => `إذا كانت آحاد العدد الأول أصغر، اطرح العشرات أولاً ثم الآحاد: ${n(83)} − ${n(36)} = ${n(83)} − ${n(30)} − ${n(6)} = ${n(53)} − ${n(6)} = ${n(47)}.` },
+  add1No: { name: "جمع عدد مع عددين بدون حمل", trick: () => `اجمع الآحاد فقط وتبقى العشرات كما هي: ${n(43)} + ${n(5)}: ${n(3)} + ${n(5)} = ${n(8)}، والجواب ${n(48)}.` },
+  add1Carry: { name: "جمع عدد مع عددين مع حمل", trick: () => `كمّل العدد الكبير إلى العشرة التالية ثم أضف الباقي: ${n(47)} + ${n(5)} = ${n(47)} + ${n(3)} + ${n(2)} = ${n(50)} + ${n(2)} = ${n(52)}.` },
+  sub1No: { name: "طرح عدد من عددين بدون استلاف", trick: () => `اطرح من الآحاد فقط وتبقى العشرات كما هي: ${n(47)} − ${n(5)}: ${n(7)} − ${n(5)} = ${n(2)}، والجواب ${n(42)}.` },
+  sub1Borrow: { name: "طرح عدد من عددين مع استلاف", trick: () => `انزل إلى العشرة أولاً ثم اطرح الباقي: ${n(43)} − ${n(8)} = ${n(43)} − ${n(3)} − ${n(5)} = ${n(40)} − ${n(5)} = ${n(35)}.` },
 };
+// نوع الأعداد الذي تنتمي له المهارة (لتوليد أمثلة منها)
+const SKILL_LV = { addNo: 2, addCarry: 2, subNo: 2, subBorrow: 2, add1No: 3, add1Carry: 3, sub1No: 3, sub1Borrow: 3 };
+const SUB_SKILLS = ["self", "back", "diff", "think", "subNo", "subBorrow", "sub1No", "sub1Borrow"];
 
 // شرح طريقة حل سؤال معيّن
 export function explainArith(q, level) {
@@ -51,6 +59,12 @@ export function explainArith(q, level) {
     if (level === 2) {
       const tt = Math.floor(a / 10) * 10 + Math.floor(b / 10) * 10, oo = (a % 10) + (b % 10);
       return `نجمع العشرات: ${n(Math.floor(a / 10) * 10)} + ${n(Math.floor(b / 10) * 10)} = ${n(tt)}، ثم الآحاد: ${n(a % 10)} + ${n(b % 10)} = ${n(oo)}، والمجموع ${n(tt)} + ${n(oo)} = ${n(s)}.`;
+    }
+    if (level === 3) {
+      if ((big % 10) + small < 10) return `نجمع الآحاد: ${n(big % 10)} + ${n(small)} = ${n((big % 10) + small)}، والعشرات تبقى ${n(big - (big % 10))}، فالجواب ${n(s)}.`;
+      const need = 10 - (big % 10), up = big + need;
+      if (small === need) return `${n(small)} يكمّل ${n(big)} إلى العشرة التالية تماماً، فالجواب ${n(s)}.`;
+      return `نكمّل ${n(big)} إلى ${n(up)} بأخذ ${n(need)} من ${n(small)} فيبقى ${n(small - need)}، إذن ${n(up)} + ${n(small - need)} = ${n(s)}.`;
     }
     if (a === b) return `ضعف ${n(a)}: ${n(a)} + ${n(a)} = ${n(s)}.`;
     if (big - small === 1) return `قريب من الضعف: ${n(small)} + ${n(small)} = ${n(2 * small)}، ثم نضيف ${n(1)}: ${n(s)}.`;
@@ -62,6 +76,11 @@ export function explainArith(q, level) {
   if (level === 2) {
     const bt = Math.floor(b / 10) * 10, bo = b % 10;
     return bo ? `نطرح العشرات أولاً: ${n(a)} − ${n(bt)} = ${n(a - bt)}، ثم الآحاد: ${n(a - bt)} − ${n(bo)} = ${n(r)}.` : `نطرح العشرات: ${n(a)} − ${n(bt)} = ${n(r)}.`;
+  }
+  if (level === 3) {
+    const ao = a % 10;
+    if (ao >= b) return `نطرح من الآحاد: ${n(ao)} − ${n(b)} = ${n(ao - b)}، والعشرات تبقى ${n(a - ao)}، فالجواب ${n(r)}.`;
+    return `ننزل إلى العشرة: ${n(a)} − ${n(ao)} = ${n(a - ao)}، ثم نطرح الباقي ${n(b - ao)}: ${n(a - ao)} − ${n(b - ao)} = ${n(r)}.`;
   }
   if (r === 0) return `العدد ناقص نفسه = ${n(0)}.`;
   if (b <= 2) return `نعدّ للخلف من ${n(a)}: ${Array.from({ length: b }, (_, i) => n(a - i - 1)).join("، ")}، فالجواب ${n(r)}.`;
@@ -76,8 +95,10 @@ export function arithPlanData(sid) {
   const done = h.filter((e) => e.x); if (!done.length) return null;
   const facts = {}, skills = {}; let ms = 0, msn = 0; const ops = {}, levels = {}, kinds = new Set();
   for (const e of done) {
-    const level = e.t.level || 1; levels[level] = 1; kinds.add(e.t.op + "|" + level); ops[e.t.op] = (ops[e.t.op] || 0) + 1;
+    ops[e.t.op] = (ops[e.t.op] || 0) + 1;
     for (const q of e.r.items) {
+      // الاختبار قد يجمع أكثر من نوع أعداد، فالنوع لكل سؤال
+      const level = qLevel(q, e.t); levels[level] = 1; kinds.add(q.op + "|" + level);
       const k = q.op + "|" + q.t + "|" + q.m;
       const f = (facts[k] = facts[k] || { op: q.op, t: q.t, m: q.m, level, tries: 0, wrong: 0 }); f.tries++; if (!q.ok) f.wrong++;
       const sk = skillOf(q, level); const v = (skills[sk] = skills[sk] || { key: sk, tries: 0, c: 0, ms: 0, msn: 0 });
@@ -94,7 +115,10 @@ export function arithPlanData(sid) {
   if (!focus.length) focus = tbl.slice().sort((x, y) => x.p - y.p).map((v) => v.key).slice(0, 2);
   const lv = avg >= 90 ? { t: "متقن", c: "var(--good)" } : avg >= 75 ? { t: "جيد", c: "var(--primary)" } : avg >= 50 ? { t: "يحتاج دعماً", c: "#B7791F" } : { t: "يحتاج دعماً مكثفاً", c: "var(--bad)" };
   // التمارين الإضافية في الورقة تتبع آخر اختبار جمع أو طرح للطالب
-  const last = done[done.length - 1].t; const mainOp = last.op, mainLevel = last.level || 1;
+  // نوع الأعداد الغالب في آخر اختبار
+  const lastE = done[done.length - 1], mainOp = lastE.t.op; const cnt = {};
+  lastE.r.items.forEach((q) => { const lv = qLevel(q, lastE.t); cnt[lv] = (cnt[lv] || 0) + 1; });
+  const mainLevel = +Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0] || 1;
   return {
     fam: "pm", s, c: db.data.classes[s.classId], a: { done, absent: h.filter((e) => e.r.status === "absent").length, avg, total: commonTotal(done.map((e) => e.x)), avgMs: msn ? ms / msn : null },
     tbl, weak, slow, strong, wrongFacts, focus, lv, ops, levels, kinds: [...kinds].map((k) => { const [op, lv] = k.split("|"); return [op, +lv]; }), mainOp, mainLevel,
@@ -113,10 +137,12 @@ export function arithTargets(d) {
 // أمثلة عشوائية لمهارة (أو لأي مهارة إذا sk فارغ)
 export function sampleSkill(sk, level, op) {
   const out = [];
+  if (sk) level = SKILL_LV[sk] || 1; // المهارة تحدد نوع الأعداد
   for (let i = 0; i < 400 && out.length < 4; i++) {
-    const o = sk ? (["self", "back", "diff", "think", "subNo", "subBorrow"].includes(sk) ? "sub" : "add") : op;
+    const o = sk ? (SUB_SKILLS.includes(sk) ? "sub" : "add") : op;
     let a, b;
     if (level === 2) { a = 10 + Math.floor(Math.random() * 90); b = 10 + Math.floor(Math.random() * 90); if (o === "sub" && b >= a) continue; }
+    else if (level === 3) { a = 10 + Math.floor(Math.random() * 90); b = 1 + Math.floor(Math.random() * 9); }
     else { a = 1 + Math.floor(Math.random() * 9); b = 1 + Math.floor(Math.random() * 9); if (o === "sub" && b > a) continue; }
     const q = { op: o, t: a, m: b, level };
     if (sk && skillOf(q, level) !== sk) continue;

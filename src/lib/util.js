@@ -22,10 +22,18 @@ export const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j
 export const T10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export const opSym = (op) => ({ div: "÷", add: "+", sub: "−" })[op] || "×";
 export const opName = (op) => ({ div: "القسمة", add: "الجمع", sub: "الطرح" })[op] || "الضرب";
-// الضرب والقسمة مبنيان على الجداول؛ الجمع والطرح على مستوى (عدد مع عدد / عددين مع عددين)
+// الضرب والقسمة مبنيان على الجداول؛ الجمع والطرح على مستوى (عدد مع عدد / عدد مع عددين / عددين مع عددين)
 export const isTables = (op) => op !== "add" && op !== "sub";
-export const LEVELS = { 1: "عدد مع عدد", 2: "عددين مع عددين" };
-export const testScope = (t, short) => (isTables(t.op) ? (short ? "" : "الجداول ") + (t.tables || []).map(n).join("، ") : LEVELS[t.level] || LEVELS[1]);
+export const LEVELS = { 1: "عدد مع عدد", 3: "عدد مع عددين", 2: "عددين مع عددين" };
+export const LEVEL_KEYS = [1, 3, 2]; // ترتيب العرض من الأسهل
+// مستويات اختبار الجمع/الطرح (يمكن اختيار أكثر من مستوى). الاختبارات القديمة فيها level واحد فقط
+export const testLevels = (t) => (t.levels?.length ? t.levels : [t.level || 1]);
+// مستوى السؤال نفسه: الأسئلة الجديدة تحمل lv، والقديمة تأخذ مستوى اختبارها
+export const qLevel = (q, t) => q.lv || t?.level || 1;
+const levelsText = (lv) => (lv.length === LEVEL_KEYS.length ? "كل الأنواع" : LEVEL_KEYS.filter((k) => lv.includes(k)).map((k) => LEVELS[k]).join(" و"));
+export const testScope = (t, short) => (isTables(t.op) ? (short ? "" : "الجداول ") + (t.tables || []).map(n).join("، ") : levelsText(testLevels(t)));
+// زمن السؤال: ٠ يعني بدون وقت
+export const timeText = (t) => (t.seconds ? `${n(t.seconds)} ثوانٍ للسؤال` : "بدون وقت");
 export const levelColor = (p) => (p == null ? "var(--line)" : p >= 90 ? "var(--good)" : p >= 70 ? "var(--pencil)" : "var(--bad)");
 export const chipCls = (p) => (p >= 90 ? "good" : p >= 70 ? "warn" : "bad");
 export const scoreColor = (p) => (p >= 90 ? "var(--good)" : p >= 70 ? "var(--ink)" : "var(--bad)");

@@ -142,7 +142,8 @@ function RemoteInner({ tok }) {
           <p className={"remote-res " + (s.ok ? "ok" : "no")}>{s.to ? "انتهى الوقت" : s.ok ? "✓ صحيحة" : "✗ خاطئة"}</p>
           <Button size="xl" className="h-16 text-xl" {...q("next", s.i + 1 < s.total ? "السؤال التالي" : "عرض النتيجة")} />
         </> : <>
-          <p className={"remote-secs " + (left <= 3000 ? "low" : "")}>{s.paused ? "متوقف" : ar(Math.ceil(left / 1000))}</p>
+          {/* secs = ٠: اختبار بدون وقت، فلا نعرض عدّاداً */}
+          {(s.secs !== 0 || s.paused) && <p className={"remote-secs " + (s.secs !== 0 && left <= 3000 ? "low" : "")}>{s.paused ? "متوقف" : ar(Math.ceil(left / 1000))}</p>}
           <div className="marks remote-marks">
             <button type="button" className="mk ok" {...q("ok", "✓ صح")} />
             <button type="button" className="mk no" {...q("no", "✗ خطأ")} /></div>
