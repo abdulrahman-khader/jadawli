@@ -145,6 +145,12 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .toast.on{display:flex}.toast button{min-height:36px;background:var(--camel);color:#22170f;border:0}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.bp{margin-top:12px;border-radius:14px;background:var(--field);padding:12px 14px}
+.bp .h{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}.bp .h b{font-size:20px}
+.bp ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px}.bp li{display:flex;justify-content:space-between;padding:2px 0;color:var(--mute)}.bp li b{color:var(--ink);white-space:nowrap}
+.bpr{border-radius:16px;box-shadow:var(--sh);padding:12px 14px;margin-bottom:10px}
+.bpr .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.bpr .h b{font-size:17px}.bpr .h span{font-weight:800;font-size:18px;white-space:nowrap}
+.bpr ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px}.bpr li{display:flex;justify-content:space-between;padding:2px 0;color:var(--mute)}.bpr li b{color:var(--ink);white-space:nowrap}
 #auth{position:fixed;inset:0;background:#fff;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
 #auth .box{width:100%;max-width:380px;background:none;padding:0}
 #auth input{background:#fff}
@@ -253,6 +259,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
     <h1>التقارير</h1>
     <h2 id="repH">من البداية لين الحين</h2>
     <div class="sum" id="sum"></div>
+    <div id="bwWrap" hidden><h2>ربح كل دفعة</h2><div id="bw"></div></div>
     <div id="debtWrap" hidden><h2>فلوس لك عند الناس</h2><div id="debts"></div></div>
     <h2>أرسل الملخص</h2>
     <div class="share"><a id="waLink" href="#" target="_blank" rel="noopener">أرسل واتساب</a><button type="button" id="cpSum">انسخ الملخص</button></div>
@@ -417,6 +424,10 @@ function projT(b){if(!R.heads)return '';const f=PS[b.id]||0,k=Math.round(b.rem*f
   <table class="proj"><thead><tr><th>متى تبيع</th><th>يصرف الطلي</th><th>أقل سعر</th>${m?`<th>بربح ${nf.format(n(S.margin))}٪</th>`:''}</tr></thead><tbody>
   ${PJ.map(([d,l])=>{const c=b.unit+pd*d;return `<tr><td>${l}<br><small style="color:var(--mute)">${fmtD(ds(R.end+d))}</small></td><td class="e">${d?nf.format(pd*d):nf1.format(pd)+'<br><small>باليوم</small>'}</td><td>${nf.format(Math.ceil(c))}</td>${m?`<td class="s">${nf.format(Math.ceil(c*(1+R.m)))}</td>`:''}</tr>`}).join('')}
   </tbody></table><p class="pjn">«يصرف الطلي» = كم يصرف من اليوم لين ذاك التاريخ (${nf1.format(pd)} ريال باليوم). ${k?'لما تبيع '+nf.format(k)+'، الباقي يشيل الإيجار والعامل لحاله فيزيد مصروفه، والعلف ما يتغير على الطلي.':'على افتراض إن المصاريف وعدد الطليان يبقون مثل اليوم.'}${R.base?'':' ما فيه مصاريف مسجلة تغطي اليوم.'}</p></details>`}
+function bpT(b){if(!b.sold&&!b.dead)return '';
+  return `<div class="bp"><div class="h"><span>ربح هالدفعة لين الحين</span><b class="${b.prof>=0?'g':'r'}">${money(b.prof)}</b></div><ul>
+  ${b.sold?`<li>بعت<b>${nf.format(b.sold)} طلي بـ ${nf.format(b.rev)}</b></li><li>تكلفتها<b>${nf.format(b.cogs)}</b></li>`:''}
+  ${b.dead?`<li>نافق<b>${nf.format(b.dead)}</b></li>`:''}${b.dloss?`<li>خسارة نافق ما بقى أحد يشيله<b>${nf.format(b.dloss)}</b></li>`:''}</ul></div>`}
 function mkT(b){const mv=n(b.market),pd=pdFor(0);let t='';
   if(mv>0){const df=mv-b.unit;
     t=df>=0?`<p class="g">لو بعت اليوم بسعر الحراج تربح <b>${nf.format(df)}</b> في الطلي (المجموع ${nf.format(df*b.rem)})${pd>0?`، وبعد حوالي <b>${nf.format(Math.floor(df/pd))}</b> يوم يصير سعر الحراج ما يغطي تكلفتك`:''}.</p>`
@@ -426,7 +437,7 @@ const money=v=>(v<0?'−':'')+nf.format(Math.abs(v));
 
 function compute(){
   const end=day(TODAY),m=n(S.margin)/100;
-  const B=S.batches.map((b,i)=>({...b,d:day(b.date),col:COLORS[i%COLORS.length],pres:0,unit:n(b.price),cats:{buy:n(b.price)},hist:[],sold:0,dead:0,in:false}));
+  const B=S.batches.map((b,i)=>({...b,d:day(b.date),col:COLORS[i%COLORS.length],pres:0,unit:n(b.price),cats:{buy:n(b.price)},hist:[],sold:0,dead:0,in:false,rev:0,cogs:0,dloss:0}));
   const byId=Object.fromEntries(B.map(b=>[b.id,b]));
   const sales=S.sales.filter(s=>byId[s.batch]).map(s=>({...s,d:day(s.date),cost:null}));
   const deaths=S.deaths.filter(s=>byId[s.batch]).map(s=>({...s,d:day(s.date),cost:null}));
@@ -442,9 +453,9 @@ function compute(){
   for(let d=start;d<=end;d++){
     const mo=mk(ds(d));
     for(const b of B)if(b.d===d){b.pres+=n(b.count);b.in=true}
-    for(const s of sales)if(s.d===d){const b=byId[s.batch];s.cost=b.unit;b.pres-=n(s.count);b.sold+=n(s.count)}
+    for(const s of sales)if(s.d===d){const b=byId[s.batch];s.cost=b.unit;b.pres-=n(s.count);b.sold+=n(s.count);b.rev+=n(s.count)*n(s.price);b.cogs+=n(s.count)*b.unit}
     for(const x of deaths)if(x.d===d){const b=byId[x.batch];x.cost=b.unit;const c=n(x.count);b.pres-=c;b.dead+=c;
-      if(b.pres>0){const add=c*b.unit/b.pres;b.unit+=add;b.cats.dead=(b.cats.dead||0)+add}else lossM[mo]=(lossM[mo]||0)+c*b.unit}
+      if(b.pres>0){const add=c*b.unit/b.pres;b.unit+=add;b.cats.dead=(b.cats.dead||0)+add}else{lossM[mo]=(lossM[mo]||0)+c*b.unit;b.dloss+=c*b.unit}}
     rateCat={};let rate=0;
     for(const e of E){let v=0;if(d>=e.d&&d<=e.last)v=n(e.amount)/(e.last-e.d+1);
       if(v){rateCat[e.cat]=(rateCat[e.cat]||0)+v;rate+=v}}
@@ -452,6 +463,7 @@ function compute(){
     if(tot>0){for(const b of B)if(b.pres>0){for(const k in rateCat)b.cats[k]=(b.cats[k]||0)+rateCat[k]/tot;b.unit+=rate/tot;b.hist.push([d,b.unit])}}
     else if(rate>0)lossM[mo]=(lossM[mo]||0)+rate;
   }
+  for(const b of B)b.prof=b.rev-b.cogs-b.dloss;
   let heads=0;for(const b of B){
     b.remAll=n(b.count)-S.sales.filter(s=>s.batch===b.id).reduce((a,s)=>a+n(s.count),0)-S.deaths.filter(s=>s.batch===b.id).reduce((a,s)=>a+n(s.count),0);
     b.rem=b.in?Math.max(0,b.pres):0;heads+=b.rem;b.sug=b.unit*(1+m);b.days=b.in?end-b.d+1:0}
@@ -498,15 +510,16 @@ function render(){
   $('cards').className=B.length?'rows':'';
   $('cards').innerHTML=B.length?B.map(b=>{
     const done=b.in&&b.rem===0,parts=Object.entries(b.cats).filter(([,v])=>v>0.005),t=b.unit||1;
-    const sub=!b.in?'تاريخ شرائها '+fmtD(b.date):done?'خلصت · '+nf.format(b.count)+' طلي':'باقي '+nf.format(b.rem)+' · '+nf.format(b.days)+' يوم'+(n(S.margin)>0?' · بربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'');
+    const sub=!b.in?'تاريخ شرائها '+fmtD(b.date):done?'خلصت · '+(b.prof>=0?'ربحت ':'خسرت ')+nf.format(Math.abs(b.prof)):'باقي '+nf.format(b.rem)+' · '+nf.format(b.days)+' يوم'+(n(S.margin)>0?' · بربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'');
     return `<details class="bt${done?' done':''}" data-bt="${esc(b.id)}"${OPENB.has(b.id)?' open':''}>
       <summary><span class="st" style="--c:${b.col}"></span><span class="nm"><b>${esc(b.name||'دفعة')}</b><span>${sub}</span></span>
-      ${b.in&&!done?`<span class="pr"><b>${nf.format(Math.ceil(b.unit))}</b><span>ريال</span></span>`:''}</summary>
+      ${b.in&&!done?`<span class="pr"><b>${nf.format(Math.ceil(b.unit))}</b><span>ريال</span></span>`:done?`<span class="pr"><b class="${b.prof>=0?'g':'r'}" style="color:inherit">${money(b.prof)}</b><span>الربح</span></span>`:''}</summary>
       <div class="body">
-      ${!b.in||done?`<p class="need">${done?'انباعت أو نفقت كلها.':'تاريخ شرائها بعد تاريخ الحسبة.'}</p>`:
+      ${!b.in||done?`<p class="need">${done?'انباعت أو نفقت كلها.':'تاريخ شرائها بعد تاريخ الحسبة.'}</p>${bpT(b)}`:
       `${n(b.weight)>0?`<div class="kg">يعني ${nf1.format(b.unit/n(b.weight))} ريال للكيلو (وزن الطلي ${nf1.format(b.weight)} كيلو)</div>`:''}
       ${n(S.margin)>0?`<span class="sg">عشان تربح ${nf.format(n(S.margin))}٪ بعه بـ ${nf.format(Math.ceil(b.sug))}</span>`:''}
       <div class="acts"><button type="button" class="sell" data-sell="${esc(b.id)}">بيع</button><button type="button" data-dead="${esc(b.id)}">نافق</button></div>
+      ${bpT(b)}
       ${mkT(b)}
       ${projT(b)}
       <details><summary>تفاصيل التكلفة (نافق ${nf.format(b.dead)})</summary>
@@ -522,6 +535,11 @@ function render(){
   {const f=[...S.batches,...S.expenses].map(x=>x.date).sort()[0];$('repH').textContent=f?'من '+fmtD(f)+' لين '+fmtD(TODAY)+(TODAY!==REAL?' (تجربة)':''):'من البداية لين الحين'}
   $('sum').innerHTML=`<div><p>اشتريت</p><b>${nf.format(T.buy)}</b><p>${nf.format(T.buyN)} طلي</p></div><div><p>دفعت مصاريف</p><b>${nf.format(T.exp)}</b><p>${CK.filter(k=>R.byCat[k]).map(k=>CATS[k].n+' '+nf.format(R.byCat[k])).join('<br>')}</p></div>
     <div><p>بعت</p><b>${nf.format(T.rev)}</b><p>${nf.format(T.soldN)} طلي</p></div><div><p>الربح المحقق</p><b class="${T.prof>=0?'g':'r'}">${money(T.prof)}</b><p>نافق ${nf.format(T.deadN)}</p></div>`;
+  {const L=B.filter(b=>b.in);$('bwWrap').hidden=!L.length;
+   $('bw').innerHTML=L.map(b=>`<div class="bpr"><div class="h"><b>${esc(b.name||'دفعة')}</b><span class="${b.prof>=0?'g':'r'}">${money(b.prof)}</span></div><ul>
+     <li>اشتريت<b>${nf.format(b.count)} طلي بـ ${nf.format(n(b.count)*n(b.price))}</b></li>
+     ${b.sold?`<li>بعت<b>${nf.format(b.sold)} طلي بـ ${nf.format(b.rev)}</b></li>`:''}${b.dead?`<li>نافق<b>${nf.format(b.dead)}</b></li>`:''}
+     <li>${b.rem?'باقي':'الحالة'}<b>${b.rem?nf.format(b.rem)+' طلي، تكلفتها '+nf.format(b.rem*b.unit):'خلصت'}</b></li></ul></div>`).join('')}
   $('debtWrap').hidden=!R.debts.length;
   $('debts').innerHTML=R.debts.map(s=>`<div class="debt"><div><b>${esc(s.buyer||'بدون اسم')}</b><div class="d">${fmtD(s.date)} · ${nf.format(s.count)} طلي بـ ${nf.format(s.total)}، دفع ${nf.format(s.paidN)}</div></div><div class="rem">باقي ${nf.format(s.total-s.paidN)}</div><button type="button" data-pay="${esc(s.id)}">سدّد</button></div>`).join('');
   {const txt=sumText();$('sumTxt').value=txt;$('waLink').href='https://wa.me/?text='+encodeURIComponent(txt)}
