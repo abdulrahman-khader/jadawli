@@ -173,8 +173,10 @@ function CCC({ items, text, wide, head = true }) {
   const cells = (q) => (q ? <><td className="fact-c" dir="rtl">{text(q)}</td><td className="fold" />{tries.map((k) => <Fragment key={k}><td /><td className="ck" /></Fragment>)}</>
     : <td className="cc-none" colSpan={2 + tries.length * 2} />);
   const rows = []; for (let i = 0; i < items.length; i += wide ? 2 : 1) rows.push(wide ? [items[i], items[i + 1]] : [items[i]]);
+  // عرض الأعمدة ثابت، فيبقى الجزء التالي من الجدول (بدون رأس) بنفس شكل الجزء الأول
+  const cols = <><col className="cc-fact" /><col className="cc-fold" />{tries.map((k) => <Fragment key={k}><col /><col className="cc-ck" /></Fragment>)}</>;
   return (
-    <table className={"ccc" + (wide ? " wide" : "")}>{head && <thead><tr>{th}{wide && <><th className="cc-sp" />{th}</>}</tr></thead>}
+    <table className={"ccc" + (wide ? " wide" : "") + (head ? "" : " cont")}><colgroup>{cols}{wide && <><col className="cc-sp" />{cols}</>}</colgroup>{head && <thead><tr>{th}{wide && <><th className="cc-sp" />{th}</>}</tr></thead>}
       <tbody>{rows.map((rw, i) => <tr key={i}>{cells(rw[0])}{wide && <><td className="cc-sp" />{cells(rw[1])}</>}</tr>)}</tbody></table>
   );
 }

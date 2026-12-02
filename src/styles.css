@@ -182,7 +182,15 @@ ul.clean{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;g
 .dots .cut{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3} .dots .strike{stroke:var(--bad);stroke-width:2}
 .split{font-family:var(--f-display);font-size:.95rem;line-height:1.7;unicode-bidi:isolate}
 .split .g1{color:var(--primary);font-weight:700} .split .g2{color:#C46A00;font-weight:700}
-table.ccc{width:100%;border-collapse:collapse}
+table.ccc{width:100%;border-collapse:collapse;table-layout:fixed}
+.ccc col.cc-fact{width:24%}
+.ccc col.cc-fold{width:14px}
+.ccc col.cc-ck{width:30px}
+.ccc col.cc-sp{width:12px}
+.ccc.wide col.cc-fact{width:18%}
+.ccc.wide col.cc-ck{width:24px}
+/* الجزء التالي من الجدول في نفس الصفحة يلتصق بالجزء الذي قبله */
+.ccc.cont{margin-top:-19.5px}
 .ccc th{font-size:.8rem;color:var(--muted-foreground);font-weight:600;padding:4px}
 .ccc td{border:1.5px solid var(--line);height:40px}
 .ccc td.fact-c{font-family:var(--f-display);font-size:1.15rem;font-weight:700;text-align:center;background:var(--soft);white-space:nowrap;padding:0 10px;unicode-bidi:isolate}
