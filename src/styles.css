@@ -124,6 +124,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:.9rem}
 .dsub{color:var(--muted-foreground);margin-top:-10px}
 .dsec{display:flex;flex-direction:column;gap:10px;break-inside:avoid}
 .dsec > h2{font-size:1.08rem;display:flex;align-items:center;gap:8px}
+.fill-score{margin-inline-start:auto;font-family:var(--f-body,inherit);font-size:.8rem;font-weight:400;color:#555}
 .dsec > h2::before{content:"";width:8px;height:20px;border-radius:3px;background:var(--pencil)}
 .doc .kpis{grid-template-columns:repeat(4,1fr)}
 @media (max-width:600px){.doc .kpis{grid-template-columns:repeat(2,1fr)}}

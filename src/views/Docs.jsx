@@ -193,22 +193,29 @@ const ChalHint = ({ k }) => <p className="hint">حلّ الأسئلة في {k > 
 // ---------- توزيع ورقة العمل على الصفحات ----------
 // نقيس كل جزء بعرض A4 (في نسخة مخفية) ونوزّع الأجزاء على الصفحات بدون قصّ.
 // عدد الصفحات زوجي (للطباعة على الوجهين) أو صفحة واحدة: إذا طلع فردياً نضيف صفحة «تدريب إضافي»
-const PAGE_H = 1030; // ارتفاع محتوى صفحة A4 بعد الهوامش (بالبكسل)، أقل قليلاً من ملف PDF ليناسب الطباعة أيضاً
+const PAGE_H = 1040; // ارتفاع محتوى صفحة A4 بعد الهوامش (بالبكسل): ملف PDF فيه ١٠٥١ والطباعة (٢٩٦mm بهامش ١٠mm) فيها ١٠٤٣
 const GAP = 18; // المسافة بين الأجزاء (نفس gap في .sheet)
-export function paginate(hBlocks, hName, hFoot) {
+// الفراغ في أي صفحة يُملأ بأسئلة «تدريب إضافي» (سطور من ٤ أسئلة)، وكذلك صفحة التدريب التي تجعل العدد زوجياً
+const FILL_COLS = 4;
+export function paginate(hBlocks, hName, hFoot, fillHead = 0, fillRow = 0) {
   const room = PAGE_H - GAP - hFoot; // كل صفحة في أسفلها التذييل (التوقيعان ورقم الصفحة)
   const pages = []; let cur = [], used = 0;
   hBlocks.forEach((h, i) => {
     const started = cur.length > 0 || pages.length > 0; // الصفحات بعد الأولى تبدأ بسطر الاسم
-    if (cur.length && used + GAP + h > room) { pages.push({ items: cur }); cur = []; used = hName; }
+    if (cur.length && used + GAP + h > room) { pages.push({ items: cur, used }); cur = []; used = hName; }
     used += (started ? GAP : 0) + h; cur.push(i);
   });
   pages.push({ items: cur });
   // عدد فردي أكثر من صفحة: صفحة تدريب إضافي في الآخر
-  if (pages.length > 1 && pages.length % 2) pages.push({ items: [], extra: true });
+  pages[pages.length - 1].used = used;
+  if (pages.length > 1 && pages.length % 2) pages.push({ items: [], used: hName });
+  if (fillRow > 0) pages.forEach((p) => {
+    const rows = Math.floor((room - p.used - GAP - fillHead) / fillRow);
+    if (rows >= 1) p.fill = Math.min(rows, 40);
+  });
   return pages;
 }
-function PagedSheet({ blocks, nameRow, extra }) {
+function PagedSheet({ blocks, nameRow, fill, pool }) {
   const ref = useRef(null);
   const [pages, setPages] = useState(null);
   const [measuring, setMeasuring] = useState(true);
@@ -216,22 +223,27 @@ function PagedSheet({ blocks, nameRow, extra }) {
     let alive = true;
     const measure = () => {
       const el = ref.current; if (!el || !alive) return;
-      const [hName, hFoot, ...hb] = [...el.children].map((c) => c.getBoundingClientRect().height);
-      setPages(paginate(hb, hName, hFoot));
+      const [hName, hFoot, h1, h2, ...hb] = [...el.children].map((c) => c.getBoundingClientRect().height);
+      const row = h2 - h1; // ارتفاع سطر أسئلة واحد مع المسافة
+      setPages(paginate(hb, hName, hFoot, h1 - row, row));
     };
     measure();
     // نعيد القياس بعد جاهزية الخطوط (قد يتغير طول النص)
     (document.fonts?.ready || Promise.resolve()).then(() => { measure(); if (alive) setMeasuring(false); });
     return () => { alive = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // أسئلة الفراغات: كل صفحة تأخذ أسئلة مختلفة من القائمة بالترتيب
+  let off = 0;
+  const fills = (pages || []).map((p) => { if (!p.fill) return null; const k = p.fill * FILL_COLS; const qs = pool.slice(off, off + k); off += k; return qs; });
   return <>
     {measuring && <section className="sheet measure" ref={ref} aria-hidden="true">
-      <div>{nameRow}</div><div><WsFoot p={1} k={2} /></div>{blocks.map((b, i) => <div key={i}>{b(true)}</div>)}</section>}
+      <div>{nameRow}</div><div><WsFoot p={1} k={2} /></div>
+      <div>{fill(pool.slice(0, FILL_COLS))}</div><div>{fill(pool.slice(0, FILL_COLS * 2))}</div>{blocks.map((b, i) => <div key={i}>{b(true)}</div>)}</section>}
     {pages?.map((p, pi) => (
       <section className="sheet ws-page" key={pi}>
         {pi > 0 && nameRow}
         {p.items.map((i, k) => <Fragment key={i}>{blocks[i](k === 0)}</Fragment>)}
-        {p.extra && extra}
+        {fills[pi] && fill(fills[pi])}
         <WsFoot p={pi + 1} k={pages.length} />
       </section>
     ))}
@@ -255,7 +267,13 @@ function SheetDoc({ d }) {
       for (const f of shuffle(ch.slice())) { if (ch.length >= size) break; if (f.t !== f.m && !ch.some((y) => y.t === f.m && y.m === f.t)) ch.push({ t: f.m, m: f.t }); }
       return shuffle(ch).slice(0, size).map((q, i) => ({ ...q, op: (hadDiv ? i % 3 === 2 : i % 4 === 3) ? "div" : "mul" }));
     };
-    return { tg, main, chal: mkChal(chalSize(tg.length)), extra: mkChal(chalSize(tg.length)) };
+    // أسئلة التدريب الإضافي (لملء الفراغات): من الجداول الأخرى (٢–٩) غير الحقائق المستهدفة، ثم نكرر بترتيب آخر إذا احتجنا
+    const tk = new Set(tg.map(key)); const pairs = [];
+    for (let a = 2; a <= 9; a++) for (let b = a; b <= 9; b++) pairs.push({ t: a, m: b });
+    const other = pairs.filter((q) => !tk.has(key(q))); const base = other.length >= 12 ? other : pairs;
+    const pool = [];
+    while (pool.length < 240) shuffle(base.slice()).forEach((q) => pool.push(Math.random() < 0.5 ? q : { t: q.m, m: q.t }));
+    return { tg, main, chal: mkChal(chalSize(tg.length)), pool: pool.map((q, i) => ({ ...q, op: (hadDiv ? i % 3 === 2 : i % 4 === 3) ? "div" : "mul" })) };
   });
   const { tg, main, chal } = x; const wide = tg.length > WIDE; const fact = (f) => `${n(f.t)} × ${n(f.m)} = ${n(f.t * f.m)}`;
   const qTxt = (q) => (q.op === "div" ? `${n(q.t * q.m)} ÷ ${n(q.t)}` : `${n(q.t)} × ${n(q.m)}`);
@@ -278,8 +296,9 @@ function SheetDoc({ d }) {
     () => <Sec title="٥. تحدي الدقيقة"><ChalHint k={chal.length} />{blanks(chal)}</Sec>,
   ];
   return <PagedSheet blocks={blocks} nameRow={<div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>}
-    extra={<Sec title="٦. تدريب إضافي"><p className="hint">حلّ الأسئلة، ثم صحّحها مع ولي أمرك. الصحيح: ........ من {n(x.extra.length)}</p>{blanks(x.extra)}</Sec>} />;
+    pool={x.pool} fill={(qs) => <FillSec k={qs.length}><div className="blanks c4">{qs.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{qTxt(q)} =</span><span className="ln" /></div>)}</div></FillSec>} />;
 }
+const FillSec = ({ k, children }) => <div className="dsec"><h2>تدريب إضافي <small className="fill-score">الصحيح: ........ من {n(k)}</small></h2>{children}</div>;
 
 // ---------- الجمع والطرح: الخطة وورقة العمل ----------
 // إطار العشرة: نقاط العدد الأول بالأخضر والثاني بالبرتقالي، فيظهر تكملة العشرة. وفي الطرح نشطب النقاط المطروحة
@@ -362,7 +381,9 @@ function ArithSheetDoc({ d }) {
   const [x] = useState(() => {
     const tg = arithTargets(d);
     return {
-      tg, chal: arithChallenge(d, tg, chalSize(tg.length)), extra: arithChallenge(d, tg, chalSize(tg.length)),
+      tg, chal: arithChallenge(d, tg, chalSize(tg.length)),
+      // أسئلة التدريب الإضافي (لملء الفراغات): من أنواع الأسئلة التي اختُبر فيها الطالب
+      pool: (() => { const out = [], seen = new Set(); for (let g = 0; g < 200 && out.length < 240; g++) for (const [op, lv] of d.kinds) for (const q of sampleSkill(null, lv, op)) { const k = op + q.t + "|" + q.m; if (seen.has(k) && g < 40) continue; seen.add(k); out.push(q); } return shuffle(out); })(),
       l2: [...sampleSkill(null, 2, mainOp), ...sampleSkill(null, 2, mainOp)].slice(0, 6),
       // أعداد من منزلتين ليست من مضاعفات العشرة (لتمرين الوصول إلى العشرة)
       tens: shuffle(Array.from({ length: 90 }, (_, i) => i + 11).filter((v) => v % 10 && v < 100)).slice(0, 9),
@@ -371,7 +392,9 @@ function ArithSheetDoc({ d }) {
   const { tg, chal, l2, tens } = x; const wide = tg.length > WIDE;
   const sym = (op) => (op === "add" ? "+" : "−");
   const fact = (q) => `${arithText(q)} = ${n(arithAns(q))}`;
-  const blanks = (list) => <div className={"blanks " + (list.length > 12 ? "c4" : "c3")}>{list.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{n(q.t)} {sym(q.op)} {n(q.m)} =</span><span className="ln" /></div>)}</div>;
+  const bl = (q, i) => <div className="blank" dir="rtl" key={i}><span>{n(q.t)} {sym(q.op)} {n(q.m)} =</span><span className="ln" /></div>;
+  const blanks = (list) => <div className={"blanks " + (list.length > 12 ? "c4" : "c3")}>{list.map(bl)}</div>;
+  const blanks4 = (list) => <div className="blanks c4">{list.map(bl)}</div>;
   const hint1 = [tg.some((q) => (q.level || 1) === 1) && "كل نقطة تمثل واحداً. في الجمع نكمّل العشرة أولاً، وفي الطرح نشطب ما نطرحه ونعدّ الباقي.", tg.some((q) => q.level === 3) && "مع العدد الكبير نكمّل إلى العشرة التالية في الجمع، وننزل إلى العشرة في الطرح.", tg.some((q) => q.level === 2) && "في الأعداد الكبيرة نفكّك كل عدد إلى عشرات (بالأخضر) وآحاد (بالبرتقالي)."].filter(Boolean).join(" ");
   const blocks = [
     () => <div className="ws-block"><DocHead noDate />
@@ -402,7 +425,7 @@ function ArithSheetDoc({ d }) {
     () => <Sec title="٥. تحدي الدقيقة"><ChalHint k={chal.length} />{blanks(chal)}</Sec>,
   ];
   return <PagedSheet blocks={blocks} nameRow={<div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>}
-    extra={<Sec title="٦. تدريب إضافي"><p className="hint">حلّ الأسئلة، ثم صحّحها مع ولي أمرك. الصحيح: ........ من {n(x.extra.length)}</p>{blanks(x.extra)}</Sec>} />;
+    pool={x.pool} fill={(qs) => <FillSec k={qs.length}>{blanks4(qs)}</FillSec>} />;
 }
 
 export default function DocView({ r }) {
