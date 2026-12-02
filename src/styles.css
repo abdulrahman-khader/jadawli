@@ -256,6 +256,10 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
 /* أثناء إنشاء ملف PDF: الصفحات بمقاس A4 الثابت مهما كان حجم الشاشة */
 /* .sheet.measure: نسخة مخفية من ورقة العمل بعرض A4 لقياس أجزائها وتوزيعها على الصفحات (نفس قواعد capture) */
 .doc.capture .sheet,.sheet.measure{width:794px!important;max-width:794px!important;padding:36px 40px!important;border-radius:0;box-shadow:none;flex:none}
+/* أبيض وأسود: للطابعات غير الملونة (الأوراق والتقارير وملف PDF) */
+.doc.bw .sheet{filter:grayscale(1) contrast(1.12)}
+.bw-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1.5px solid #fff;background:conic-gradient(#F59A2E 0 33%,#3fb68f 0 66%,#5aa0e6 0)}
+.bw-dot.on{background:linear-gradient(90deg,#fff 50%,#111 50%)}
 /* ورقة العمل: كل صفحة بطول A4 والتذييل (التوقيعان ورقم الصفحة) في أسفلها */
 @media screen{.sheet.ws-page{min-height:1123px}}
 .ws-foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-top:1px solid #d8dfdc;padding-top:8px;font-size:13px;color:#333;white-space:nowrap}

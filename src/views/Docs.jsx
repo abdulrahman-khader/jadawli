@@ -409,6 +409,9 @@ export default function DocView({ r }) {
   const [seed, reroll] = useReducer((x) => x + 1, 0);
   const [printing, runPrint] = useBusy();
   const [prog, setProg] = useState(null); // [الصفحة الحالية، عدد الصفحات] أثناء إنشاء الملف
+  // ملوّن أو أبيض وأسود (للطابعة غير الملونة)، يُحفظ آخر اختيار على الجهاز
+  const [bw, setBw] = useState(() => { try { return localStorage.getItem("mt_bw") === "1"; } catch { return false; } });
+  const toggleBw = () => { const v = !bw; setBw(v); try { localStorage.setItem("mt_bw", v ? "1" : "0"); } catch { /* */ } };
   // تنزيل PDF مباشرة: أسرع من نافذة الطباعة، ونعرض تقدّم العمل صفحة بصفحة
   const download = async () => {
     if (prog) return;
@@ -452,10 +455,12 @@ export default function DocView({ r }) {
       <header className="no-print sticky top-0 z-20 bg-band pt-[env(safe-area-inset-top)] text-white shadow-sm"><div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3">
         <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white" aria-label="رجوع" onClick={() => go(...back)}><Icon name="back" className="size-5" /></Button>
         <div className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{title}</div>{extra}
+        <Button variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" disabled={!!prog} onClick={toggleBw} aria-pressed={bw}
+          title="التبديل بين ملوّن وأبيض وأسود"><span className={"bw-dot" + (bw ? " on" : "")} aria-hidden="true" /> {bw ? "أبيض وأسود" : "ملوّن"}</Button>
         <Btn variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" loading={printing} disabled={!!prog} onClick={printNow}>{!printing && <Icon name="print" />} طباعة</Btn>
         <Btn variant="warm" size="sm" loading={!!prog} onClick={download}>{!prog && <Icon name="download" />} {prog ? (prog[1] > 1 ? `صفحة ${n(prog[0])} من ${n(prog[1])}…` : "نجهّز الملف…") : "تنزيل PDF"}</Btn>
       </div></header>
-      <main className="doc">{body}</main>
+      <main className={"doc" + (bw ? " bw" : "")}>{body}</main>
       {prog && <div className="no-print fixed inset-0 z-50 grid place-items-center bg-background/85 backdrop-blur-sm" role="status" aria-live="polite">
         <div className="flex w-72 flex-col items-center gap-3 rounded-2xl border bg-card p-6 text-center shadow-lg">
           <Spinner className="text-primary" /><b className="font-display text-lg">نجهّز ملف PDF</b>
