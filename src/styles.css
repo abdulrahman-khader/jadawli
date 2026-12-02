@@ -261,7 +261,7 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
 .ws-foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-top:1px solid #d8dfdc;padding-top:8px;font-size:13px;color:#333;white-space:nowrap}
 .ws-foot .wf-sig{display:flex;align-items:flex-end;gap:6px}
 .ws-foot .wf-pg{color:#666}
-.sig-img{display:inline-block;height:44px;width:auto;max-width:170px;object-fit:contain;vertical-align:bottom}
+.sig-img{display:inline-block;height:34px;width:auto;max-width:130px;object-fit:contain;vertical-align:bottom;position:relative;top:9px}
 .sign-row{align-items:flex-end}
 .sheet.measure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
 .doc.capture .kpis,.sheet.measure .kpis{grid-template-columns:repeat(4,1fr)}
