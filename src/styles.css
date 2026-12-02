@@ -234,7 +234,7 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
   .sheet{box-shadow:none;max-width:none;padding:0;border-radius:0}
   .sheet + .sheet{break-before:page}
   .sheet.measure{display:none!important}
-  .sheet.ws-page{min-height:270mm}
+  .sheet.ws-page{box-sizing:border-box;height:296mm;min-height:0;padding:10mm!important;overflow:hidden}
 }
 
 /* remote control (phone) */

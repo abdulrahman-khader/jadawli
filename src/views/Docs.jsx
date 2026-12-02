@@ -11,9 +11,9 @@ import { Progress } from "../components/ui/progress.jsx";
 import { Button } from "../components/ui/button.jsx";
 import { HBars, ColChart, LineChart, HeatMap, Facts } from "../components/charts.jsx";
 
-const DocHead = () => (
+const DocHead = ({ noDate }) => (
   <div className="dh"><div className="dh-brand"><Logo /><div><b>{settings().school || "جداولي"}</b><span>المعلم: {displayName()}</span></div></div>
-    <div className="dh-date">{fmtDate(Date.now())}</div></div>
+    {!noDate && <div className="dh-date">{fmtDate(Date.now())}</div>}</div>
 );
 const Sec = ({ title, children }) => <div className="dsec"><h2>{title}</h2>{children}</div>;
 // توقيع المعلم: صورة يرفعها من الإعدادات (محفوظة في حسابه)، وإلا نقاط للتوقيع باليد
@@ -261,7 +261,7 @@ function SheetDoc({ d }) {
   const qTxt = (q) => (q.op === "div" ? `${n(q.t * q.m)} ÷ ${n(q.t)}` : `${n(q.t)} × ${n(q.m)}`);
   const blanks = (list) => <div className={"blanks " + (list.length > 12 ? "c4" : "c3")}>{list.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{qTxt(q)} =</span><span className="ln" /></div>)}</div>;
   const blocks = [
-    () => <div className="ws-block"><DocHead />
+    () => <div className="ws-block"><DocHead noDate />
       <h1 className="dtitle">ورقة عمل علاجية · حقائق الضرب</h1>
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div>الفصل: <b>{c?.name}</b></div><div /></div>
       <div className={"goal" + (wide ? " many" : "")}><b>هدفي هذا الأسبوع أن أحفظ:</b> {tg.map((f, i) => <span className="gchip" dir="rtl" key={i}>{fact(f)}</span>)}</div></div>,
@@ -374,7 +374,7 @@ function ArithSheetDoc({ d }) {
   const blanks = (list) => <div className={"blanks " + (list.length > 12 ? "c4" : "c3")}>{list.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{n(q.t)} {sym(q.op)} {n(q.m)} =</span><span className="ln" /></div>)}</div>;
   const hint1 = [tg.some((q) => (q.level || 1) === 1) && "كل نقطة تمثل واحداً. في الجمع نكمّل العشرة أولاً، وفي الطرح نشطب ما نطرحه ونعدّ الباقي.", tg.some((q) => q.level === 3) && "مع العدد الكبير نكمّل إلى العشرة التالية في الجمع، وننزل إلى العشرة في الطرح.", tg.some((q) => q.level === 2) && "في الأعداد الكبيرة نفكّك كل عدد إلى عشرات (بالأخضر) وآحاد (بالبرتقالي)."].filter(Boolean).join(" ");
   const blocks = [
-    () => <div className="ws-block"><DocHead />
+    () => <div className="ws-block"><DocHead noDate />
       <h1 className="dtitle">ورقة عمل علاجية · {FAM_NAME.pm}</h1>
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div>الفصل: <b>{c?.name}</b></div><div /></div>
       <div className={"goal" + (wide ? " many" : "")}><b>هدفي هذا الأسبوع أن أتقن:</b> {tg.map((q, i) => <span className="gchip" dir="rtl" key={i}>{fact(q)}</span>)}</div></div>,
@@ -460,6 +460,8 @@ export default function DocView({ r }) {
         <Btn variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" loading={printing} disabled={!!prog} onClick={printNow}>{!printing && <Icon name="print" />} طباعة</Btn>
         <Btn variant="warm" size="sm" loading={!!prog} onClick={download}>{!prog && <Icon name="download" />} {prog ? (prog[1] > 1 ? `صفحة ${n(prog[0])} من ${n(prog[1])}…` : "نجهّز الملف…") : "تنزيل PDF"}</Btn>
       </div></header>
+      {/* ورقة العمل في الطباعة: بدون هوامش المتصفح حتى لا يطبع الرابط والتاريخ، وكل ورقة صفحة كاملة */}
+      {(kind === "sheet" || kind === "sheets") && <style>{"@page{size:A4;margin:0}"}</style>}
       <main className={"doc" + (bw ? " bw" : "")}>{body}</main>
       {prog && <div className="no-print fixed inset-0 z-50 grid place-items-center bg-background/85 backdrop-blur-sm" role="status" aria-live="polite">
         <div className="flex w-72 flex-col items-center gap-3 rounded-2xl border bg-card p-6 text-center shadow-lg">
