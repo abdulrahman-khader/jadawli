@@ -148,6 +148,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:.9rem}
 .week b{font-family:var(--f-display);display:block}
 ul.clean{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:4px}
 /* worksheet */
+.ws-block{display:flex;flex-direction:column;gap:18px}
 .ws-id{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
 .ws-id div{border-bottom:1.5px dotted var(--muted-foreground);padding-bottom:4px;color:var(--muted-foreground);font-size:.9rem}
 .ws-id div b{color:var(--ink)}
@@ -224,6 +225,7 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
   .doc{padding:0;gap:0;background:#fff}
   .sheet{box-shadow:none;max-width:none;padding:0;border-radius:0}
   .sheet + .sheet{break-before:page}
+  .sheet.measure{display:none!important}
 }
 
 /* remote control (phone) */
@@ -243,11 +245,13 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
 .remote-big{width:100%;padding:22px;font-size:1.4rem}
 
 /* أثناء إنشاء ملف PDF: الصفحات بمقاس A4 الثابت مهما كان حجم الشاشة */
-.doc.capture .sheet{width:794px!important;max-width:794px!important;padding:36px 40px!important;border-radius:0;box-shadow:none;flex:none}
-.doc.capture .kpis{grid-template-columns:repeat(4,1fr)}
-.doc.capture .learn,.doc.capture .fams,.doc.capture .blanks{grid-template-columns:repeat(2,1fr)}
-.doc.capture .blanks.c3{grid-template-columns:repeat(3,1fr)}
-.doc.capture .blanks.c4{grid-template-columns:repeat(4,1fr)}
-.doc.capture .arrays{grid-template-columns:repeat(3,1fr)}
-.doc.capture .ladder{grid-template-columns:repeat(5,1fr)}
+/* .sheet.measure: نسخة مخفية من ورقة العمل بعرض A4 لقياس أجزائها وتوزيعها على الصفحات (نفس قواعد capture) */
+.doc.capture .sheet,.sheet.measure{width:794px!important;max-width:794px!important;padding:36px 40px!important;border-radius:0;box-shadow:none;flex:none}
+.sheet.measure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
+.doc.capture .kpis,.sheet.measure .kpis{grid-template-columns:repeat(4,1fr)}
+.doc.capture .learn,.doc.capture .fams,.doc.capture .blanks,.sheet.measure .learn,.sheet.measure .fams,.sheet.measure .blanks{grid-template-columns:repeat(2,1fr)}
+.doc.capture .blanks.c3,.sheet.measure .blanks.c3{grid-template-columns:repeat(3,1fr)}
+.doc.capture .blanks.c4,.sheet.measure .blanks.c4{grid-template-columns:repeat(4,1fr)}
+.doc.capture .arrays,.sheet.measure .arrays{grid-template-columns:repeat(3,1fr)}
+.doc.capture .ladder,.sheet.measure .ladder{grid-template-columns:repeat(5,1fr)}
 .gchip,.lcard .eq,.acard .eq,.fact b,.blank > span:first-child,.rung > span:first-child{white-space:nowrap}
