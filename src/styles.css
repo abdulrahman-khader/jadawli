@@ -234,6 +234,7 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
   .sheet{box-shadow:none;max-width:none;padding:0;border-radius:0}
   .sheet + .sheet{break-before:page}
   .sheet.measure{display:none!important}
+  .sheet.ws-page{min-height:270mm}
 }
 
 /* remote control (phone) */
@@ -255,6 +256,13 @@ table.tracker{border-collapse:collapse;font-size:.68rem;width:auto!important;tab
 /* أثناء إنشاء ملف PDF: الصفحات بمقاس A4 الثابت مهما كان حجم الشاشة */
 /* .sheet.measure: نسخة مخفية من ورقة العمل بعرض A4 لقياس أجزائها وتوزيعها على الصفحات (نفس قواعد capture) */
 .doc.capture .sheet,.sheet.measure{width:794px!important;max-width:794px!important;padding:36px 40px!important;border-radius:0;box-shadow:none;flex:none}
+/* ورقة العمل: كل صفحة بطول A4 والتذييل (التوقيعان ورقم الصفحة) في أسفلها */
+@media screen{.sheet.ws-page{min-height:1123px}}
+.ws-foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-top:1px solid #d8dfdc;padding-top:8px;font-size:13px;color:#333;white-space:nowrap}
+.ws-foot .wf-sig{display:flex;align-items:flex-end;gap:6px}
+.ws-foot .wf-pg{color:#666}
+.sig-img{display:inline-block;height:44px;width:auto;max-width:170px;object-fit:contain;vertical-align:bottom}
+.sign-row{align-items:flex-end}
 .sheet.measure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
 .doc.capture .kpis,.sheet.measure .kpis{grid-template-columns:repeat(4,1fr)}
 .doc.capture .learn,.doc.capture .fams,.doc.capture .blanks,.sheet.measure .learn,.sheet.measure .fams,.sheet.measure .blanks{grid-template-columns:repeat(2,1fr)}

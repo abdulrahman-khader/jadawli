@@ -16,7 +16,15 @@ const DocHead = () => (
     <div className="dh-date">{fmtDate(Date.now())}</div></div>
 );
 const Sec = ({ title, children }) => <div className="dsec"><h2>{title}</h2>{children}</div>;
-const Sign = ({ a = "تقييم المعلم", b = "توقيع ولي الأمر" }) => <div className="row" style={{ gap: 40 }}><span>{a}: ..........</span><span>{b}: ..........</span></div>;
+// توقيع المعلم: صورة يرفعها من الإعدادات (محفوظة في حسابه)، وإلا نقاط للتوقيع باليد
+const sigImg = () => db.data.meta.signature?.img;
+const SigLine = () => (sigImg() ? <img className="sig-img" src={sigImg()} alt="توقيع المعلم" /> : <span>..........</span>);
+const Sign = ({ a = "تقييم المعلم", b = "توقيع ولي الأمر" }) => <div className="row sign-row" style={{ gap: 40 }}><span>{a}: {a === "توقيع المعلم" ? <SigLine /> : ".........."}</span><span>{b}: ..........</span></div>;
+// تذييل كل صفحة في ورقة العمل: توقيع المعلم، توقيع ولي الأمر، رقم الصفحة
+const WsFoot = ({ p, k }) => (
+  <div className="ws-foot"><span className="wf-sig">توقيع المعلم: <SigLine /></span><span>توقيع ولي الأمر: ..............</span>
+    <span className="wf-pg">صفحة {n(p)} من {n(k)}</span></div>
+);
 
 function ChunkMatrix({ studs, asc, ids }) {
   const per = 6, parts = []; for (let i = 0; i < asc.length; i += per) parts.push(asc.slice(i, i + per));
@@ -187,25 +195,20 @@ const ChalHint = ({ k }) => <p className="hint">حلّ الأسئلة في {k > 
 // عدد الصفحات زوجي (للطباعة على الوجهين) أو صفحة واحدة: إذا طلع فردياً نضيف صفحة «تدريب إضافي»
 const PAGE_H = 1030; // ارتفاع محتوى صفحة A4 بعد الهوامش (بالبكسل)، أقل قليلاً من ملف PDF ليناسب الطباعة أيضاً
 const GAP = 18; // المسافة بين الأجزاء (نفس gap في .sheet)
-export function paginate(hBlocks, hName, hSign) {
+export function paginate(hBlocks, hName, hFoot) {
+  const room = PAGE_H - GAP - hFoot; // كل صفحة في أسفلها التذييل (التوقيعان ورقم الصفحة)
   const pages = []; let cur = [], used = 0;
   hBlocks.forEach((h, i) => {
     const started = cur.length > 0 || pages.length > 0; // الصفحات بعد الأولى تبدأ بسطر الاسم
-    if (cur.length && used + GAP + h > PAGE_H) { pages.push({ items: cur }); cur = []; used = hName; }
+    if (cur.length && used + GAP + h > room) { pages.push({ items: cur }); cur = []; used = hName; }
     used += (started ? GAP : 0) + h; cur.push(i);
   });
   pages.push({ items: cur });
-  if (used + GAP + hSign <= PAGE_H) pages[pages.length - 1].sign = true;
-  else pages.push({ items: [], sign: true });
-  // عدد فردي أكثر من صفحة: صفحة تدريب إضافي في الآخر، والتوقيع ينتقل إليها
-  while (pages.length > 1 && pages.length % 2) {
-    const last = pages[pages.length - 1];
-    if (!last.items.length && !last.extra) { last.extra = true; continue; } // صفحة التوقيع وحدها تصير صفحة تدريب
-    last.sign = false; pages.push({ items: [], extra: true, sign: true });
-  }
+  // عدد فردي أكثر من صفحة: صفحة تدريب إضافي في الآخر
+  if (pages.length > 1 && pages.length % 2) pages.push({ items: [], extra: true });
   return pages;
 }
-function PagedSheet({ blocks, nameRow, extra, sign }) {
+function PagedSheet({ blocks, nameRow, extra }) {
   const ref = useRef(null);
   const [pages, setPages] = useState(null);
   const [measuring, setMeasuring] = useState(true);
@@ -213,8 +216,8 @@ function PagedSheet({ blocks, nameRow, extra, sign }) {
     let alive = true;
     const measure = () => {
       const el = ref.current; if (!el || !alive) return;
-      const [hName, hSign, ...hb] = [...el.children].map((c) => c.getBoundingClientRect().height);
-      setPages(paginate(hb, hName, hSign));
+      const [hName, hFoot, ...hb] = [...el.children].map((c) => c.getBoundingClientRect().height);
+      setPages(paginate(hb, hName, hFoot));
     };
     measure();
     // نعيد القياس بعد جاهزية الخطوط (قد يتغير طول النص)
@@ -223,13 +226,13 @@ function PagedSheet({ blocks, nameRow, extra, sign }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     {measuring && <section className="sheet measure" ref={ref} aria-hidden="true">
-      <div>{nameRow}</div><div>{sign}</div>{blocks.map((b, i) => <div key={i}>{b(true)}</div>)}</section>}
+      <div>{nameRow}</div><div><WsFoot p={1} k={2} /></div>{blocks.map((b, i) => <div key={i}>{b(true)}</div>)}</section>}
     {pages?.map((p, pi) => (
-      <section className="sheet" key={pi}>
+      <section className="sheet ws-page" key={pi}>
         {pi > 0 && nameRow}
         {p.items.map((i, k) => <Fragment key={i}>{blocks[i](k === 0)}</Fragment>)}
         {p.extra && extra}
-        {p.sign && sign}
+        <WsFoot p={pi + 1} k={pages.length} />
       </section>
     ))}
   </>;
@@ -274,7 +277,7 @@ function SheetDoc({ d }) {
     () => <Sec title={`٤. أكمل جدول ${n(main)}`}><div className="ladder">{T10.map((m) => <div className="rung" dir="rtl" key={m}><span>{n(main)} × {n(m)}</span><span className="ln" /></div>)}</div></Sec>,
     () => <Sec title="٥. تحدي الدقيقة"><ChalHint k={chal.length} />{blanks(chal)}</Sec>,
   ];
-  return <PagedSheet blocks={blocks} nameRow={<div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>} sign={<Sign />}
+  return <PagedSheet blocks={blocks} nameRow={<div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>}
     extra={<Sec title="٦. تدريب إضافي"><p className="hint">حلّ الأسئلة، ثم صحّحها مع ولي أمرك. الصحيح: ........ من {n(x.extra.length)}</p>{blanks(x.extra)}</Sec>} />;
 }
 
@@ -398,7 +401,7 @@ function ArithSheetDoc({ d }) {
         <span>{mainOp === "add" ? `${n(k)} +` : `${n(10)} − ${n(k)} =`}</span><span className="ln" />{mainOp === "add" && <span>= {n(10)}</span>}</div>)}</div></Sec>),
     () => <Sec title="٥. تحدي الدقيقة"><ChalHint k={chal.length} />{blanks(chal)}</Sec>,
   ];
-  return <PagedSheet blocks={blocks} nameRow={<div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>} sign={<Sign />}
+  return <PagedSheet blocks={blocks} nameRow={<div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>}
     extra={<Sec title="٦. تدريب إضافي"><p className="hint">حلّ الأسئلة، ثم صحّحها مع ولي أمرك. الصحيح: ........ من {n(x.extra.length)}</p>{blanks(x.extra)}</Sec>} />;
 }
 
