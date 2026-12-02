@@ -1,4 +1,4 @@
-import { useReducer, useState } from "react";
+import { Fragment, useReducer, useState } from "react";
 import { db, settings, displayName } from "../lib/store.js";
 import { go, bulk } from "../lib/router.js";
 import { n, pct, secs, grade, opName, fmtDate, shuffle, scoreColor, T10, toast, testScope, isTables, timeText } from "../lib/util.js";
@@ -161,25 +161,45 @@ const Triangle = ({ f }) => (
     <text x="60" y="90" className="op">×</text><text x="60" y="66" className="op">÷</text></svg>
 );
 const BX = () => <span className="bx" />;
+// ورقة العمل تشمل كل أخطاء الطالب وتبقى صفحتين: إذا كثرت الأخطاء نضع حقيقتين في كل سطر من الجدول بمحاولتين،
+// ويكبر تحدي الدقيقة (حتى ٢٤ سؤالاً في ٤ أعمدة) حتى يشمل كل الأخطاء
+const WIDE = 8;
+const chalSize = (k) => (k <= 12 ? 12 : Math.min(24, Math.ceil(k / 4) * 4));
+function CCC({ items, text }) {
+  const wide = items.length > WIDE; const tries = wide ? [1, 2] : [1, 2, 3];
+  const head = <><th>الحقيقة</th><th className="fold" />{tries.map((k) => <Fragment key={k}><th>المحاولة {n(k)}</th><th>✓</th></Fragment>)}</>;
+  const cells = (q) => (q ? <><td className="fact-c" dir="rtl">{text(q)}</td><td className="fold" />{tries.map((k) => <Fragment key={k}><td /><td className="ck" /></Fragment>)}</>
+    : <td className="cc-none" colSpan={2 + tries.length * 2} />);
+  const rows = []; for (let i = 0; i < items.length; i += wide ? 2 : 1) rows.push(wide ? [items[i], items[i + 1]] : [items[i]]);
+  return (
+    <table className={"ccc" + (wide ? " wide" : "")}><thead><tr>{head}{wide && <><th className="cc-sp" />{head}</>}</tr></thead>
+      <tbody>{rows.map((rw, i) => <tr key={i}>{cells(rw[0])}{wide && <><td className="cc-sp" />{cells(rw[1])}</>}</tr>)}</tbody></table>
+  );
+}
+const ChalHint = ({ k }) => <p className="hint">حلّ الأسئلة في {k > 12 ? "دقيقتين" : "دقيقة واحدة"}. الزمن: ........ ثانية · الصحيح: ........ من {n(k)}</p>;
 
 function SheetDoc({ d }) {
   const { s, c, focus, hadDiv } = d;
   const tg = targetFacts(d); const main = focus[0] || tg[0]?.t || 7;
-  const ch = []; tg.forEach((f) => { ch.push(f); ch.push({ t: f.m, m: f.t }); }); T10.forEach((m) => ch.push({ t: main, m }));
-  const chal = shuffle(ch).slice(0, 12).map((q, i) => ({ ...q, op: (hadDiv ? i % 3 === 2 : i % 4 === 3) ? "div" : "mul" }));
+  // تحدي الدقيقة: كل الحقائق المستهدفة (بترتيب عشوائي للعددين)، ثم نكمل من جدول التركيز
+  const size = chalSize(tg.length); const key = (q) => Math.min(q.t, q.m) + "|" + Math.max(q.t, q.m);
+  const ch = tg.map((f) => (Math.random() < 0.5 ? f : { t: f.m, m: f.t }));
+  shuffle(T10.map((m) => ({ t: main, m }))).forEach((q) => { if (ch.length < size && !ch.some((x) => key(x) === key(q))) ch.push(q); });
+  // إذا لم يكفِ جدول التركيز: نضيف الحقائق نفسها بترتيب العددين الآخر
+  for (const f of shuffle(ch.slice())) { if (ch.length >= size) break; if (f.t !== f.m && !ch.some((x) => x.t === f.m && x.m === f.t)) ch.push({ t: f.m, m: f.t }); }
+  const chal = shuffle(ch).slice(0, size).map((q, i) => ({ ...q, op: (hadDiv ? i % 3 === 2 : i % 4 === 3) ? "div" : "mul" }));
   return <>
     <section className="sheet"><DocHead />
       <h1 className="dtitle">ورقة عمل علاجية · حقائق الضرب</h1>
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div>الفصل: <b>{c?.name}</b></div><div /></div>
-      <div className="goal"><b>هدفي هذا الأسبوع أن أحفظ:</b> {tg.map((f, i) => <span className="gchip" dir="rtl" key={i}>{n(f.t)} × {n(f.m)} = {n(f.t * f.m)}</span>)}</div>
+      <div className={"goal" + (tg.length > WIDE ? " many" : "")}><b>هدفي هذا الأسبوع أن أحفظ:</b> {tg.map((f, i) => <span className="gchip" dir="rtl" key={i}>{n(f.t)} × {n(f.m)} = {n(f.t * f.m)}</span>)}</div>
       <Sec title="١. أرى وأفهم"><p className="hint">كل نقطة تمثل واحداً. نقسم المجموعة الكبيرة إلى جزأين نعرفهما، ثم نجمع.</p>
         <div className="arrays">{tg.slice(0, 3).map((f, i) => { const sp = splitFact(f.t, f.m);
           return <div className="acard" key={i}><div className="eq" dir="rtl">{n(f.t)} × {n(f.m)} = {n(f.t * f.m)}</div>
             {sp ? <><DotArray sp={sp} /><p className="split" dir="rtl"><SplitEq sp={sp} /></p></> : <p className="split">{explainFact(f.t, f.m)}</p>}</div>; })}</div></Sec>
       <Sec title="٢. انظر · غطِّ · اكتب · تحقّق">
         <p className="hint">اقرأ الحقيقة بصوت مرتفع، ثم غطِّها أو اطوِ الورقة على الخط المنقّط، واكتبها من ذاكرتك، ثم اكشفها وضع ✓ إذا كانت صحيحة.</p>
-        <table className="ccc"><thead><tr><th>الحقيقة</th><th className="fold" /><th>المحاولة ١</th><th>✓</th><th>المحاولة ٢</th><th>✓</th><th>المحاولة ٣</th><th>✓</th></tr></thead>
-          <tbody>{tg.map((f, i) => <tr key={i}><td className="fact-c" dir="rtl">{n(f.t)} × {n(f.m)} = {n(f.t * f.m)}</td><td className="fold" /><td /><td className="ck" /><td /><td className="ck" /><td /><td className="ck" /></tr>)}</tbody></table></Sec>
+        <CCC items={tg} text={(f) => `${n(f.t)} × ${n(f.m)} = ${n(f.t * f.m)}`} /></Sec>
     </section>
     <section className="sheet">
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>
@@ -187,8 +207,8 @@ function SheetDoc({ d }) {
         <div className="fams">{tg.slice(0, 4).map((f, i) => <div className="fam" key={i}><Triangle f={f} /><div className="famq" dir="rtl">
           <div><BX /> × <BX /> = <BX /></div><div><BX /> × <BX /> = <BX /></div><div><BX /> ÷ <BX /> = <BX /></div><div><BX /> ÷ <BX /> = <BX /></div></div></div>)}</div></Sec>
       <Sec title={`٤. أكمل جدول ${n(main)}`}><div className="ladder">{T10.map((m) => <div className="rung" dir="rtl" key={m}><span>{n(main)} × {n(m)}</span><span className="ln" /></div>)}</div></Sec>
-      <Sec title="٥. تحدي الدقيقة"><p className="hint">حلّ الأسئلة في دقيقة واحدة. الزمن: ........ ثانية · الصحيح: ........ من {n(12)}</p>
-        <div className="blanks c3">{chal.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{q.op === "div" ? `${n(q.t * q.m)} ÷ ${n(q.t)}` : `${n(q.t)} × ${n(q.m)}`} =</span><span className="ln" /></div>)}</div></Sec>
+      <Sec title="٥. تحدي الدقيقة"><ChalHint k={chal.length} />
+        <div className={"blanks " + (chal.length > 12 ? "c4" : "c3")}>{chal.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{q.op === "div" ? `${n(q.t * q.m)} ÷ ${n(q.t)}` : `${n(q.t)} × ${n(q.m)}`} =</span><span className="ln" /></div>)}</div></Sec>
       <Sign />
     </section>
   </>;
@@ -271,7 +291,7 @@ function ArithPlanDoc({ d }) {
 
 function ArithSheetDoc({ d }) {
   const { s, c, mainOp, mainLevel } = d;
-  const tg = arithTargets(d); const chal = arithChallenge(d, tg);
+  const tg = arithTargets(d); const chal = arithChallenge(d, tg, chalSize(tg.length));
   const sym = (op) => (op === "add" ? "+" : "−");
   const l2 = [...sampleSkill(null, 2, mainOp), ...sampleSkill(null, 2, mainOp)].slice(0, 6);
   // أعداد من منزلتين ليست من مضاعفات العشرة (لتمرين الوصول إلى العشرة)
@@ -280,15 +300,14 @@ function ArithSheetDoc({ d }) {
     <section className="sheet"><DocHead />
       <h1 className="dtitle">ورقة عمل علاجية · {FAM_NAME.pm}</h1>
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div>الفصل: <b>{c?.name}</b></div><div /></div>
-      <div className="goal"><b>هدفي هذا الأسبوع أن أتقن:</b> {tg.map((q, i) => <span className="gchip" dir="rtl" key={i}>{arithText(q)} = {n(arithAns(q))}</span>)}</div>
+      <div className={"goal" + (tg.length > WIDE ? " many" : "")}><b>هدفي هذا الأسبوع أن أتقن:</b> {tg.map((q, i) => <span className="gchip" dir="rtl" key={i}>{arithText(q)} = {n(arithAns(q))}</span>)}</div>
       <Sec title="١. أرى وأفهم"><p className="hint">{[tg.slice(0, 3).some((q) => (q.level || 1) === 1) && "كل نقطة تمثل واحداً. في الجمع نكمّل العشرة أولاً، وفي الطرح نشطب ما نطرحه ونعدّ الباقي.", tg.slice(0, 3).some((q) => q.level === 3) && "مع العدد الكبير نكمّل إلى العشرة التالية في الجمع، وننزل إلى العشرة في الطرح.", tg.slice(0, 3).some((q) => q.level === 2) && "في الأعداد الكبيرة نفكّك كل عدد إلى عشرات (بالأخضر) وآحاد (بالبرتقالي)."].filter(Boolean).join(" ")}</p>
         <div className="arrays">{tg.slice(0, 3).map((q, i) => (
           <div className="acard" key={i}><div className="eq" dir="rtl">{arithText(q)} = {n(arithAns(q))}</div>
             {q.level === 2 ? <p className="split" dir="rtl"><PlaceSplit q={q} /></p> : q.level === 3 ? <p className="split">{explainArith(q, 3)}</p> : <><TenFrame q={q} /><p className="split">{explainArith(q, 1)}</p></>}</div>))}</div></Sec>
       <Sec title="٢. انظر · غطِّ · اكتب · تحقّق">
         <p className="hint">اقرأ السؤال وجوابه بصوت مرتفع، ثم غطِّه أو اطوِ الورقة على الخط المنقّط، واكتبه من ذاكرتك، ثم اكشفه وضع ✓ إذا كان صحيحاً.</p>
-        <table className="ccc"><thead><tr><th>الحقيقة</th><th className="fold" /><th>المحاولة ١</th><th>✓</th><th>المحاولة ٢</th><th>✓</th><th>المحاولة ٣</th><th>✓</th></tr></thead>
-          <tbody>{tg.map((q, i) => <tr key={i}><td className="fact-c" dir="rtl">{arithText(q)} = {n(arithAns(q))}</td><td className="fold" /><td /><td className="ck" /><td /><td className="ck" /><td /><td className="ck" /></tr>)}</tbody></table></Sec>
+        <CCC items={tg} text={(q) => `${arithText(q)} = ${n(arithAns(q))}`} /></Sec>
     </section>
     <section className="sheet">
       <div className="ws-id"><div>الاسم: <b>{s.name}</b></div><div /><div /></div>
@@ -307,8 +326,8 @@ function ArithSheetDoc({ d }) {
           <span>{n(x)} {sym(mainOp)}</span><span className="ln" /><span>= {n(mainOp === "add" ? x + 10 - (x % 10) : x - (x % 10))}</span></div>)}</div></Sec>
         : <Sec title={mainOp === "add" ? "٤. أصدقاء العشرة" : "٤. الطرح من العشرة"}><div className="ladder">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <div className="rung" dir="rtl" key={k}>
           <span>{mainOp === "add" ? `${n(k)} +` : `${n(10)} − ${n(k)} =`}</span><span className="ln" />{mainOp === "add" && <span>= {n(10)}</span>}</div>)}</div></Sec>}
-      <Sec title="٥. تحدي الدقيقة"><p className="hint">حلّ الأسئلة في دقيقة واحدة. الزمن: ........ ثانية · الصحيح: ........ من {n(12)}</p>
-        <div className="blanks c3">{chal.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{n(q.t)} {sym(q.op)} {n(q.m)} =</span><span className="ln" /></div>)}</div></Sec>
+      <Sec title="٥. تحدي الدقيقة"><ChalHint k={chal.length} />
+        <div className={"blanks " + (chal.length > 12 ? "c4" : "c3")}>{chal.map((q, i) => <div className="blank" dir="rtl" key={i}><span>{n(q.t)} {sym(q.op)} {n(q.m)} =</span><span className="ln" /></div>)}</div></Sec>
       <Sign />
     </section>
   </>;

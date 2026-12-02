@@ -187,6 +187,13 @@ table.ccc{width:100%;border-collapse:collapse}
 .ccc td.fact-c{font-family:var(--f-display);font-size:1.15rem;font-weight:700;text-align:center;background:var(--soft);white-space:nowrap;padding:0 10px;unicode-bidi:isolate}
 .ccc .fold{width:14px;border:0;border-inline-start:2px dashed var(--muted-foreground)}
 .ccc td.ck{width:30px}
+.ccc.wide td{height:29px}
+.ccc.wide td.fact-c{font-size:.95rem;padding:0 6px;line-height:1.2}
+.ccc.wide th{padding:2px}
+.ccc .cc-sp{width:12px;border:0}
+.ccc td.cc-none{border:0}
+.goal.many{gap:5px;padding:8px 12px}
+.goal.many .gchip{font-size:.85rem;padding:0 8px;line-height:1.5}
 .fams{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media (max-width:600px){.fams{grid-template-columns:1fr}}
 .fam{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px;break-inside:avoid}

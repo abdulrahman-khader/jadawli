@@ -61,12 +61,15 @@ export function splitFact(t, m) {
   const a = Math.max(t, m); const b = a === t ? m : t;
   return a === 2 ? { mode: "add", rows: 2, cols: b, a1: 1, a2: 1, a, b } : { mode: "add", rows: a, cols: b, a1: 2, a2: a - 2, a, b };
 }
+// أقصى عدد حقائق في ورقة العمل حتى تبقى صفحتين (بطلب المعلم: كل أخطاء الطالب، بدون زيادة عن ورقتين)
+export const MAX_TARGETS = 24;
 export function targetFacts(d) {
   const seen = new Set(), out = [];
   const add = (t, m) => { const k = Math.min(t, m) + "|" + Math.max(t, m); if (seen.has(k)) return; seen.add(k); out.push({ t, m }); };
   const trivial = (f) => [1, 10].includes(f.t) || [1, 10].includes(f.m);
+  // كل أخطاء الطالب، والأخطاء في ١ و١٠ آخراً لأن أول الحقائق تُرسم بالنقاط والمثلثات
   d.wrongFacts.filter((f) => !trivial(f)).forEach((f) => add(f.t, f.m));
   for (const t of d.focus) for (const m of [7, 8, 6, 9, 4, 3]) { if (out.length >= 4) break; add(t, m); }
   d.wrongFacts.filter(trivial).forEach((f) => add(f.t, f.m));
-  return out.slice(0, 6);
+  return out.slice(0, MAX_TARGETS);
 }

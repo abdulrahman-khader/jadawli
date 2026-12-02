@@ -125,13 +125,14 @@ export function arithPlanData(sid) {
   };
 }
 
-// الحقائق المستهدفة في ورقة العمل: الأخطاء أولاً، ثم أمثلة من المهارات الضعيفة
+// الحقائق المستهدفة في ورقة العمل: كل أخطاء الطالب (حتى ٢٤ لتبقى الورقة صفحتين)،
+// وإذا كانت أخطاؤه قليلة نكمل إلى ٦ بأمثلة من المهارات الضعيفة
 export function arithTargets(d) {
   const out = []; const seen = new Set();
-  const add = (q) => { const k = q.op + q.t + "|" + q.m; if (seen.has(k) || out.length >= 6) return; seen.add(k); out.push(q); };
-  d.wrongFacts.forEach((f) => add({ op: f.op, t: f.t, m: f.m, level: f.level }));
-  for (const sk of d.focus) for (const q of sampleSkill(sk, d.mainLevel, d.mainOp)) add(q);
-  for (const q of sampleSkill(null, d.mainLevel, d.mainOp)) add(q);
+  const add = (q, max) => { const k = q.op + q.t + "|" + q.m; if (seen.has(k) || out.length >= max) return; seen.add(k); out.push(q); };
+  d.wrongFacts.forEach((f) => add({ op: f.op, t: f.t, m: f.m, level: f.level }, 24));
+  for (const sk of d.focus) for (const q of sampleSkill(sk, d.mainLevel, d.mainOp)) add(q, 6);
+  for (const q of sampleSkill(null, d.mainLevel, d.mainOp)) add(q, 6);
   return out;
 }
 // أمثلة عشوائية لمهارة (أو لأي مهارة إذا sk فارغ)
@@ -151,11 +152,13 @@ export function sampleSkill(sk, level, op) {
   return out;
 }
 // أسئلة تحدي الدقيقة
-export function arithChallenge(d, tg) {
+// size: عدد الأسئلة، وكل الحقائق المستهدفة (أخطاء الطالب) تظهر فيه
+export function arithChallenge(d, tg, size = 12) {
   const pool = [...tg];
   // نفس أنواع الأسئلة التي اختُبر فيها الطالب فقط
-  while (pool.length < 12) for (const [op, lv] of d.kinds) pool.push(...sampleSkill(null, lv, op).slice(0, 2));
-  return shuffle(pool).slice(0, 12);
+  const extra = [];
+  while (pool.length + extra.length < size) for (const [op, lv] of d.kinds) extra.push(...sampleSkill(null, lv, op).slice(0, 2));
+  return shuffle(pool.concat(shuffle(extra).slice(0, Math.max(0, size - pool.length)))).slice(0, size);
 }
 export const arithText = (q) => `${n(q.t)} ${q.op === "add" ? "+" : "−"} ${n(q.m)}`;
 export const arithAns = (q) => (q.op === "add" ? q.t + q.m : q.t - q.m);
