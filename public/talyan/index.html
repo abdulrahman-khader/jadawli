@@ -145,6 +145,16 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .toast.on{display:flex}.toast button{min-height:36px;background:var(--camel);color:#22170f;border:0}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.wait{margin-top:12px;padding:12px 14px;border-radius:14px;background:#fff7ee;border:1px solid #f3dcc0;font-size:14px;color:#6b3d0a}
+.wait b{font-size:15px}.wait ul{list-style:none;margin:6px 0 0;padding:0}
+.wait li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:5px 0;border-top:1px dashed #f0d6b4}.wait li:first-child{border-top:0}
+.wait li small{grid-column:1/-1;color:#8a5a26;font-size:12px}
+.stbox{margin-top:12px;padding:12px;border-radius:14px;background:var(--field)}
+.stbox .h{font-weight:800;font-size:15px;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:46px;padding:4px 6px;border-radius:12px;font-size:14px;line-height:1.2;background:#fff}
+.seg button.on{background:#0d7468;color:#fff;border-color:#0d7468;font-weight:700}
+.stbox input{margin-top:8px;background:#fff}.stbox p{margin:8px 0 0;font-size:13px;color:var(--mute)}
 .ntin{margin-top:8px;background:#fff;min-height:46px}
 .shp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .shp label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;min-height:44px;background:#fff}
@@ -255,6 +265,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <button type="button" data-q="fDead"><i style="--c:#c4442f">×</i>نافق</button>
       </div>
       <details class="homex" id="perBox"><summary>كم يصرف الطلي؟</summary><div class="per" id="tPer"></div><ul class="bl" id="tBrk"></ul></details>
+      <div class="wait" id="tWait" hidden></div>
       <div class="feed" id="tFeed" hidden><div id="tFeedT"></div><button type="button" id="feedDone">خلص العلف</button></div>
       <button type="button" class="cta" id="tCta" hidden>+ سجّل المصاريف (إيجار، عامل، علف)</button>
       <p class="warn" id="tWarn" hidden></p>
@@ -337,6 +348,9 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
       <p class="sub" style="margin:0 0 6px;color:var(--mute);font-size:14px">اكتب مبلغ كل شي دفعته في خانته، واترك الباقي فاضي. كل مصروف ينحفظ لحاله.</p>
       <div id="eRows"></div>
       <div class="mtot" id="eTot">ما كتبت أي مبلغ.</div>
+      <div class="stbox"><div class="h">متى يبدأ الحساب؟</div>
+        <div class="seg" id="eStart"><button type="button" data-st="paid">من يوم الدفع</button><button type="button" data-st="lambs">مع دخول الطليان</button><button type="button" data-st="date">تاريخ أحدده</button></div>
+        <input id="eStartD" type="date" hidden aria-label="تاريخ بداية الحساب"><p id="eStartN"></p></div>
       <div><label for="eDate">تاريخ الدفع</label><input id="eDate" type="date"></div>
       <p class="hint" id="eHint"></p><button class="big" type="submit">احفظ المصاريف</button>
     </form>
@@ -439,7 +453,8 @@ $('aReset').addEventListener('click',async()=>{const h=$('aHint'),em=$('aEmail')
 $('logout').addEventListener('click',()=>{if(window.FBA)window.FBA.logout()});
 setTimeout(()=>{if(!window.FBA&&!UID){$('aLoad').textContent='ما قدر يتصل. تأكد من الإنترنت وحدّث الصفحة.'}},15000);
 const mk=s=>s.slice(0,7);
-const EDET=e=>e.mode==='span'?('يغطي '+(n(e.days)%30===0?nf.format(n(e.days)/30)+' شهر':nf.format(e.days)+' يوم')):e.mode==='open'?(e.s===Infinity?'ينتظر الطليان، يبدأ لما تدخل أول دفعة':e.until?'خلص '+fmtD(e.until)+' ('+nf.format(e.last-e.d+1)+' يوم)':e.auto?'خلص لما شريت الجديد ('+nf.format(e.last-e.d+1)+' يوم)':'شغّال، متوقع يكفي '+nf.format(n(e.est)||30)+' يوم'):'مرة وحدة';
+const EDET=e=>(e.s===Infinity?'ينتظر الطليان · ':e.waited?'بدأ مع الطليان '+fmtD(ds(e.s))+' · ':e.setD&&e.s!==e.d?'يبدأ '+fmtD(ds(e.s))+' · ':'')+EDET0(e);
+const EDET0=e=>e.mode==='span'?('يغطي '+(n(e.days)%30===0?nf.format(n(e.days)/30)+' شهر':nf.format(e.days)+' يوم')):e.mode==='open'?(e.s===Infinity?'يكفي '+nf.format(n(e.est)||30)+' يوم':e.until?'خلص '+fmtD(e.until)+' ('+nf.format(e.last-e.d+1)+' يوم)':e.auto?'خلص لما شريت الجديد ('+nf.format(e.last-e.d+1)+' يوم)':'شغّال، متوقع يكفي '+nf.format(n(e.est)||30)+' يوم'):'مرة وحدة';
 const PJ=[[0,'اليوم'],[7,'بعد أسبوع'],[14,'بعد أسبوعين'],[21,'بعد ٣ أسابيع'],[30,'بعد شهر'],[45,'بعد شهر ونص'],[60,'بعد شهرين']];
 const pdFor=k=>R.heads-k>0?R.baseF/(R.heads-k)+R.baseV/R.heads:0;
 function projT(b){if(!R.heads)return '';const f=PS[b.id]||0,k=Math.round(b.rem*f),pd=pdFor(k),m=n(S.margin)>0;
@@ -468,12 +483,13 @@ function compute(){
   const E=S.expenses.map(e=>({...e,d:day(e.date)}));
   const xs=[...sales,...deaths];
   const presAt=dd=>B.reduce((a,b)=>b.d<=dd?a+n(b.count)-xs.filter(x=>x.batch===b.id&&x.d<=dd).reduce((q,x)=>q+n(x.count),0):a,0);
-  for(const e of E){e.s=e.d;
-    if(e.mode==='open'){if(presAt(e.d)<=0){const a=B.filter(b=>b.d>e.d).map(b=>b.d).sort((x,y)=>x-y)[0];e.s=a==null?Infinity:a;e.waited=true}}
-    if(e.mode==='span')e.last=e.d+Math.max(1,n(e.days))-1;
+  for(const e of E){e.s=e.d;const st=e.start||(e.mode==='open'?'lambs':'paid');
+    if(st==='lambs'){if(presAt(e.d)<=0){const a=B.filter(b=>b.d>e.d).map(b=>b.d).sort((x,y)=>x-y)[0];e.s=a==null?Infinity:a;e.waited=true}}
+    else if(/^\d{4}-\d{2}-\d{2}$/.test(st)){e.s=day(st);e.setD=true}
+    if(e.mode==='span')e.last=e.s===Infinity?-Infinity:e.s+Math.max(1,n(e.days))-1;
     else if(e.mode==='open'){const nx=null;
       e.last=e.s===Infinity?-Infinity:e.until?day(e.until):(nx!=null?Math.max(e.s,nx-1):Math.max(e.s+Math.max(1,n(e.est)||30)-1,end));e.auto=!e.until&&nx!=null;e.active=!e.until&&nx==null}
-    else e.last=e.d}
+    else e.last=e.s===Infinity?-Infinity:e.s}
   const lossM={};let rateCat={};
   const starts=[...B.map(b=>b.d),...E.map(e=>e.d)];
   const start=starts.length?Math.min(...starts):end;
@@ -529,7 +545,9 @@ function render(){
   const ks=CK.filter(k=>R.rateCat[k]);
   $('tBrk').innerHTML=!R.heads?'<li>ما فيه طليان في الشبك.</li>':ks.length?ks.map(k=>`<li><span style="--c:${CATS[k].c}">${CATS[k].n}</span><b>${nf2.format(R.rateCat[k]/R.heads)} ريال</b></li>`).join('')+`<li><span style="--c:transparent">مصروف الشبك كله باليوم</span><b>${nf.format(R.rate)} ريال</b></li>`:'<li>ما سجلت مصاريف لهذا اليوم.</li>';
   $('tCta').hidden=S.expenses.length>0||!S.batches.length;
-  {const f=R.E.filter(e=>e.mode==='open'&&e.active&&e.d<=R.end).sort((x,y)=>x.d-y.d)[0];$('tFeed').hidden=!f;
+  {const W=R.E.filter(e=>e.d<=R.end&&e.s>R.end);$('tWait').hidden=!W.length;
+   if(W.length)$('tWait').innerHTML=`<b>مصاريف تنتظر</b> (ما انحسبت للحين)<ul>${W.map(e=>`<li><span>${esc(CATS[e.cat]?.n||'مصروف')}${e.note?': '+esc(e.note):''}</span><b>${nf.format(e.amount)}</b><small>${e.s===Infinity?'يبدأ مع دخول الطليان':'يبدأ '+fmtD(ds(e.s))}</small></li>`).join('')}</ul>`;
+   const f=R.E.filter(e=>e.mode==='open'&&e.active&&e.d<=R.end&&e.s<=R.end).sort((x,y)=>x.d-y.d)[0];$('tFeed').hidden=!f;
    if(f){const w=f.s>R.end;$('tFeed').dataset.id=f.id;$('feedDone').hidden=w;$('tFeedT').innerHTML=w?`<b>العلف ينتظر الطليان</b><br>شريته ${fmtD(f.date)} بـ ${nf.format(f.amount)}، وينحسب من يوم تدخل أول دفعة`:`<b>العلف الحالي</b><br>شريته ${fmtD(f.date)} بـ ${nf.format(f.amount)}${f.waited?'، بدأ مع الطليان '+fmtD(ds(f.s)):''}، صار له ${nf.format(R.end-f.s+1)} يوم${R.end-f.s+1<=(n(f.est)||30)?'، متوقع يكفي '+nf.format(n(f.est)||30):''}`}}
   $('tOwedN').textContent=nf.format(R.owed);
   const w=$('tWarn');w.hidden=!(R.lossTot>0);if(R.lossTot>0)w.textContent='انتبه: '+nf.format(R.lossTot)+' ريال راحت خسارة (مصاريف والشبك فاضي، أو نافق ما بقى من دفعته أحد).';
@@ -680,10 +698,15 @@ function openEdit(k,id){fromPick=false;
     const sel=$('dBatch');if(![...sel.options].some(o=>o.value===x.batch)){const o=document.createElement('option');o.value=x.batch;o.textContent=(S.batches.find(b=>b.id===x.batch)||{}).name||'دفعة';sel.appendChild(o)}
     sel.value=x.batch;$('dCount').value=x.count;showDate('dDate',x.date);$('shT').textContent='تعديل النافق'}
   if(k==='e'){const x=S.expenses.find(y=>y.id===id);if(!x)return;openSheet('fExp');CK.forEach(c=>$('r_'+c).hidden=c!==x.cat);
-    $('a_'+x.cat).value=x.amount;if(EX[x.cat])$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));if(x.cat==='other')$('nt_other').value=x.note||'';eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
+    $('a_'+x.cat).value=x.amount;if(EX[x.cat])$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));if(x.cat==='other')$('nt_other').value=x.note||'';{const st=x.start||(x.mode==='open'?'lambs':'paid');if(/^\d{4}-/.test(st)){$('eStartD').value=st;setSt('date')}else setSt(st)}eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
   EDIT={k,id};const f={b:'fBatch',s:'fSale',d:'fDead',e:'fExp'}[k];$(f).querySelector('.big').textContent='احفظ التعديل';saleHint();deadHint()}
 function done(msg){closeSheet();render();show('vHome');toast(msg,null)}
 
+let ESt='paid';
+const STN={paid:'المبلغ ينحسب من يوم ما دفعته.',lambs:'ما ينحسب لين تدخل الطليان الشبك. لو فيه طليان الحين، يبدأ من يوم الدفع.',date:'يبدأ ينحسب من التاريخ اللي تختاره.'};
+function setSt(v){ESt=v;document.querySelectorAll('#eStart button').forEach(b=>b.classList.toggle('on',b.dataset.st===v));$('eStartD').hidden=v!=='date';$('eStartN').textContent=STN[v];if(v==='date'&&!$('eStartD').value)$('eStartD').value=TODAY}
+$('eStart').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setSt(b.dataset.st)});
+const stVal=()=>ESt==='date'?($('eStartD').value||'paid'):ESt;
 const EX={rent:['m','عن كم شهر',1],worker:['m','عن كم شهر',1],util:['m','عن كم شهر',1],feed:['x','يكفي كم يوم',30]};
 $('eRows').innerHTML=CK.map(k=>{const x=EX[k];return `<div class="erow" id="r_${k}"><div class="eh"><i style="--c:${CATS[k].c}"></i>${CATS[k].n}</div>
   <div class="eg${x?'':' one'}"><div class="money"><input id="a_${k}" type="number" min="0" inputmode="decimal" placeholder="المبلغ" aria-label="مبلغ ${CATS[k].n}"><span>ريال</span></div>
@@ -692,16 +715,16 @@ $('eRows').innerHTML=CK.map(k=>{const x=EX[k];return `<div class="erow" id="r_${
 function eTot(){let t=0,c=0;for(const k of CK){const v=n($('a_'+k).value);$('r_'+k).classList.toggle('on',v>0);if(v>0){t+=v;c++}}
   $('eTot').innerHTML=c?`بتحفظ <b>${nf.format(c)}</b> مصروف، المجموع <b>${nf.format(t)}</b> ريال`:'ما كتبت أي مبلغ.'}
 CK.forEach(k=>$('a_'+k).addEventListener('input',eTot));
-function resetExp(){for(const k of CK){$('a_'+k).value='';if(EX[k])$('x_'+k).value=EX[k][2]}$('nt_other').value='';eTot();$('eHint').textContent=''}
+function resetExp(){for(const k of CK){$('a_'+k).value='';if(EX[k])$('x_'+k).value=EX[k][2]}$('nt_other').value='';$('eStartD').value='';setSt(R&&R.heads>0?'paid':'lambs');eTot();$('eHint').textContent=''}
 $('fExp').addEventListener('submit',e=>{e.preventDefault();const d=$('eDate').value,h=$('eHint');
   const items=CK.filter(k=>n($('a_'+k).value)>0);const note=$('nt_other').value.trim();
   if(items.includes('other')&&!note){h.className='hint err';h.textContent='اكتب وش هو المصروف في خانة «غيره».';return}
   if(!items.length){h.className='hint err';h.textContent='اكتب مبلغ واحد على الأقل.';return}
   if(!d){h.className='hint err';h.textContent='اختر التاريخ.';return}
   if(EDIT&&EDIT.k==='e'){const o=S.expenses.find(y=>y.id===EDIT.id);const k=o.cat,a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;
-    o.amount=a;o.date=d;if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k])o.days=x*30;save();jump(d);resetExp();done('عدّلت المصروف');return}
+    o.amount=a;o.date=d;o.start=stVal();if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k])o.days=x*30;save();jump(d);resetExp();done('عدّلت المصروف');return}
   let t=0;for(const k of items){const a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;t+=a;
-    S.expenses.push({id:uid(),cat:k,date:d,amount:a,mode:k==='feed'?'open':EX[k]?'span':'day',days:EX[k]&&k!=='feed'?x*30:1,est:k==='feed'?x:undefined,note:k==='other'?note:undefined})}
+    S.expenses.push({id:uid(),cat:k,date:d,amount:a,mode:k==='feed'?'open':EX[k]?'span':'day',days:EX[k]&&k!=='feed'?x*30:1,est:k==='feed'?x:undefined,note:k==='other'?note:undefined,start:stVal()})}
   save();jump(d);resetExp();done('حفظت '+nf.format(items.length)+' مصروف، المجموع '+nf.format(t)+' ريال')});
 $('feedDone').addEventListener('click',()=>{const id=$('tFeed').dataset.id,e=S.expenses.find(x=>x.id===id);if(!e)return;const prev=snap();e.until=TODAY;save();render();toast('سجلت إن العلف خلص '+fmtD(TODAY),prev)});
 
