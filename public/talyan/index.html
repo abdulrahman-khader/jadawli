@@ -325,7 +325,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <div><label for="p_price">سعر الطلي</label><div class="money"><input id="p_price" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
         <div><label for="p_feed">العلف</label><div class="money"><input id="p_feed" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
         <div><label for="p_exp">المصاريف <small>(إيجار، عامل…)</small></label><div class="money"><input id="p_exp" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
-        <div><label for="p_days">كم يوم؟ <small>(اختياري)</small></label><input id="p_days" data-p type="number" min="0" inputmode="numeric"></div>
+        <div><label for="p_days">العلف والمصاريف يكفون كم يوم؟</label><input id="p_days" data-p type="number" min="0" inputmode="numeric"></div>
         <div><label for="p_sell">بتبيع الطلي بكم؟ <small>(اختياري)</small></label><div class="money"><input id="p_sell" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
       </div>
       <button type="button" class="chip" id="p_clear" style="margin-top:12px">مسح الأرقام</button>
@@ -672,6 +672,11 @@ function renderPlan(){if(!R)return;
     <div class="pres" style="margin-top:10px"><b>بكم تبيع؟</b><ul>
       ${row('لا تبيع بأقل من',nf.format(Math.ceil(cost)))}${m>0?row('عشان تربح '+nf.format(m)+'٪',nf.format(Math.ceil(cost*(1+m/100)))):''}
       ${sl?row('لو بعت بـ '+nf.format(sl)+'، الربح للطلي',`<span class="${sl>=cost?'g':'r'}">${money(sl-cost)}</span>`,'t')+row('ربح كل الطليان',`<span class="${sl>=cost?'g':'r'}">${money((sl-cost)*N)}</span>`)+row('نسبة الربح',nf1.format((sl-cost)/cost*100)+'٪'):''}</ul></div></div>`;
+  {const D=dy||30,pd=(fd+ex)/N/D,WK=[[1,'أسبوع'],[2,'أسبوعين'],[3,'٣ أسابيع'],[4,'شهر'],[5,'٥ أسابيع'],[6,'شهر ونص'],[7,'٧ أسابيع'],[8,'شهرين']];
+   o+=`<div class="pl"><h2>بكم تبيع لو بعت بعد…</h2><p class="sub">من يوم ما تشتري الطليان. مصروف الطلي ${nf2.format(pd)} ريال باليوم${dy?'':' (على افتراض إن العلف والمصاريف يكفون ٣٠ يوم، اكتب الأيام فوق لو غير كذا)'}.</p>
+   <div class="scroll"><table class="ptab"><thead><tr><th>متى</th><th>تكلفة الطلي</th>${m>0?`<th>بربح ${nf.format(m)}٪</th>`:''}${sl?`<th>ربحك بـ ${nf.format(sl)}</th>`:''}</tr></thead><tbody>
+   ${WK.map(([w,l])=>{const c=pr+pd*w*7;return `<tr><td>${l}<br><small style="color:var(--mute)">${nf.format(w*7)} ${w===1?'أيام':'يوم'}</small></td><td>${nf.format(Math.ceil(c))}</td>${m>0?`<td class="g">${nf.format(Math.ceil(c*(1+m/100)))}</td>`:''}${sl?`<td class="${sl>=c?'g':'r'}">${money(sl-c)}</td>`:''}</tr>`}).join('')}
+   </tbody></table></div><p class="note" style="margin:8px 0 0">«تكلفة الطلي» يعني أقل سعر تبيعه فيه عشان ما تخسر.</p></div>`}
   $('p_out').innerHTML=o}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-p]'))renderPlan()});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-p]')){S.plan=S.plan||{};S.plan[e.target.id.slice(2)]=e.target.value;save()}});
