@@ -145,6 +145,12 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .toast.on{display:flex}.toast button{min-height:36px;background:var(--camel);color:#22170f;border:0}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.ntin{margin-top:8px;background:#fff;min-height:46px}
+.shp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.shp label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;min-height:44px;background:#fff}
+.shp input{width:18px;min-height:18px;margin:0;accent-color:#0d7468}
+.shp label:has(input:checked){background:#e8f5f2;border-color:#0d7468;color:#095a51;font-weight:700}
+.shprev{white-space:pre-line;font-size:14px;line-height:1.7;background:var(--field);border-radius:14px;padding:12px 14px;margin-top:10px;color:var(--ink);max-height:260px;overflow:auto}
 .bfeed{margin-top:14px;padding:12px;border-radius:14px;background:#f3f8ec}
 .bfeed .bfh{font-weight:800;font-size:16px;color:#3d6b12}.bfeed .bfh small{font-weight:400;color:var(--mute)}
 .bfeed label{margin-top:8px}.bfeed input{background:#fff}.bfn{margin:8px 0 0;font-size:13px;color:var(--mute)}
@@ -265,7 +271,18 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
     <div id="bwWrap" hidden><h2>ربح كل دفعة</h2><div id="bw"></div></div>
     <div id="debtWrap" hidden><h2>فلوس لك عند الناس</h2><div id="debts"></div></div>
     <h2>أرسل الملخص</h2>
-    <div class="share"><a id="waLink" href="#" target="_blank" rel="noopener">أرسل واتساب</a><button type="button" id="cpSum">انسخ الملخص</button></div>
+    <p class="note" style="margin:0 0 8px">اختر وش تبي ترسل:</p>
+    <div class="shp" id="shPick">
+      <label><input type="checkbox" value="stock">الحلال الباقي</label>
+      <label><input type="checkbox" value="price">بكم ينباع</label>
+      <label><input type="checkbox" value="future">الأسعار بعد أسبوع لين شهرين</label>
+      <label><input type="checkbox" value="spend">كم يصرف الطلي</label>
+      <label><input type="checkbox" value="exp">المصاريف</label>
+      <label><input type="checkbox" value="prof">الأرباح</label>
+      <label><input type="checkbox" value="debt">الديون</label>
+    </div>
+    <div class="share"><a id="waLink" href="#" target="_blank" rel="noopener">أرسل واتساب</a><button type="button" id="cpSum">انسخ الرسالة</button></div>
+    <div class="shprev" id="sumPrev"></div>
     <textarea id="sumTxt" readonly hidden></textarea>
     <h2>نسبة الربح اللي تبيها</h2>
     <div class="set"><label for="margin">النظام يقترح لك سعر بيع يحقق هالنسبة</label><input id="margin" type="number" min="0" inputmode="decimal" placeholder="٢٠٪"></div>
@@ -552,7 +569,7 @@ function render(){
      <li>${b.rem?'باقي':'الحالة'}<b>${b.rem?nf.format(b.rem)+' طلي، تكلفتها '+nf.format(b.rem*b.unit):'خلصت'}</b></li></ul></div>`).join('')}
   $('debtWrap').hidden=!R.debts.length;
   $('debts').innerHTML=R.debts.map(s=>`<div class="debt"><div><b>${esc(s.buyer||'بدون اسم')}</b><div class="d">${fmtD(s.date)} · ${nf.format(s.count)} طلي بـ ${nf.format(s.total)}، دفع ${nf.format(s.paidN)}</div></div><div class="rem">باقي ${nf.format(s.total-s.paidN)}</div><button type="button" data-pay="${esc(s.id)}">سدّد</button></div>`).join('');
-  {const txt=sumText();$('sumTxt').value=txt;$('waLink').href='https://wa.me/?text='+encodeURIComponent(txt)}
+  updShare();
   const keys=Object.keys(R.M).sort().reverse();
   $('mon').innerHTML=keys.length?keys.map(k=>{const r=R.M[k];return `<div class="mon"><div class="ch"><b>${fmtM(k)}</b><span class="${r.prof>=0?'g':'r'}" style="font-weight:800;font-size:17px">${money(r.prof)} ريال</span></div><ul>
     ${r.buyN?`<li>اشتريت<b>${nf.format(r.buyN)} طلي، ${nf.format(r.buy)}</b></li>`:''}${r.exp?`<li>مصاريف<b>${nf.format(r.exp)}</b></li>`:''}
@@ -563,7 +580,7 @@ function render(){
     ...R.sales.map(s=>{const b=R.byId[s.batch];const p=s.cost==null?null:(n(s.price)-s.cost)*n(s.count);
       return{date:s.date,t:'بيع',c:'#4a90c2',k:'s',id:s.id,det:`${esc(b.name||'دفعة')}: ${nf.format(s.count)} طلي × ${nf.format(s.price)}${s.buyer?' · '+esc(s.buyer):''}${s.paid!=null&&n(s.paid)<n(s.count)*n(s.price)?' · باقي عليه '+nf.format(n(s.count)*n(s.price)-n(s.paid)):''}`,a:p==null?nf.format(n(s.count)*n(s.price)):`<span class="${p>=0?'g':'r'}">${p>=0?'ربح ':'خسارة '}${nf.format(Math.abs(p))}</span>`}}),
     ...R.deaths.map(x=>{const b=R.byId[x.batch];return{date:x.date,t:'نافق',c:'#e5533d',k:'d',id:x.id,det:`${esc(b.name||'دفعة')}: ${nf.format(x.count)} طلي`,a:x.cost==null?'':`<span class="r">${nf.format(x.cost*n(x.count))}</span>`}}),
-    ...R.E.map(e=>({date:e.date,t:(CATS[e.cat]?.n||'مصروف'),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:EDET(e),a:nf.format(n(e.amount))}))
+    ...R.E.map(e=>({date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:EDET(e),a:nf.format(n(e.amount))}))
   ].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   $('log').innerHTML=L.length?L.map(x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns"><button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button><button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`).join(''):'<li class="note">ما فيه شي مسجل. اضغط + تحت.</li>';
 
@@ -571,9 +588,22 @@ function render(){
   saleHint();deadHint();draw();
 }
 
-function sumText(){const L=['ملخص حسبة الطليان - '+fmtD(TODAY),'في الشبك: '+nf.format(R.heads)+' طلي','مصروف الطلي باليوم: '+nf1.format(R.heads?R.base/R.heads:0)+' ريال'];
-  for(const b of R.B)if(b.in&&b.rem>0)L.push('- '+(b.name||'دفعة')+': باقي '+nf.format(b.rem)+'، لا تبيع بأقل من '+nf.format(Math.ceil(b.unit))+(n(S.margin)>0?'، وبربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):''));
-  L.push('الربح المحقق: '+money(R.prof)+' ريال');if(R.owed>0)L.push('لنا عند الناس: '+nf.format(R.owed)+' ريال');return L.join('\n')}
+let SH=['stock','price','prof'];try{const v=JSON.parse(localStorage.getItem('talyan_share')||'null');if(Array.isArray(v))SH=v}catch(e){}
+function sumText(){const L=['*حسبة الطليان* - '+fmtD(TODAY)],act=R.B.filter(b=>b.in&&b.rem>0),pd=R.heads?R.base/R.heads:0,sec=t=>{L.push('');L.push('*'+t+'*')};
+  if(SH.includes('stock')){sec('الحلال');L.push('في الشبك: '+nf.format(R.heads)+' طلي');for(const b of act)L.push('- '+(b.name||'دفعة')+': باقي '+nf.format(b.rem)+' من '+nf.format(b.count)+' ('+nf.format(b.days)+' يوم)')}
+  if(SH.includes('price')){sec('بكم ينباع اليوم');if(!act.length)L.push('ما فيه حلال');for(const b of act)L.push('- '+(b.name||'دفعة')+': أقل سعر '+nf.format(Math.ceil(b.unit))+(n(S.margin)>0?'، وبربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'')+(n(b.market)>0?'، الحراج '+nf.format(b.market):''))}
+  if(SH.includes('future')){sec('أقل سعر لو أخّرت البيع');for(const b of act){L.push((b.name||'دفعة')+':');for(const [d,l] of PJ.slice(1))L.push('  '+l+': '+nf.format(Math.ceil(b.unit+pd*d))+(n(S.margin)>0?' (بربح: '+nf.format(Math.ceil((b.unit+pd*d)*(1+R.m)))+')':''))}}
+  if(SH.includes('spend')){sec('كم يصرف الطلي');L.push('باليوم: '+nf1.format(pd)+' ريال');for(const [l,d] of [['بأسبوع',7],['بأسبوعين',14],['بشهر',30],['بشهرين',60]])L.push(l+': '+nf.format(pd*d)+' ريال');
+    const ks=CK.filter(k=>R.rateCat[k]);if(R.heads&&ks.length){L.push('وين يروح باليوم:');for(const k of ks)L.push('  '+CATS[k].n+': '+nf2.format(R.rateCat[k]/R.heads))}}
+  if(SH.includes('exp')){sec('المصاريف');const tot=Object.values(R.byCat).reduce((a,v)=>a+v,0);L.push('المجموع: '+nf.format(tot)+' ريال');for(const k of CK)if(R.byCat[k]&&k!=='other')L.push('- '+CATS[k].n+': '+nf.format(R.byCat[k]));
+    for(const e of R.E)if(e.cat==='other'&&e.d<=R.end)L.push('- '+(e.note||'غيره')+': '+nf.format(e.amount)+' ('+fmtD(e.date)+')')}
+  if(SH.includes('prof')){sec('الأرباح');L.push('الربح المحقق: '+money(R.prof)+' ريال');for(const b of R.B)if(b.in&&(b.sold||b.dead))L.push('- '+(b.name||'دفعة')+': '+money(b.prof)+' (بعت '+nf.format(b.sold)+')')}
+  if(SH.includes('debt')){sec('الديون');if(!R.debts.length)L.push('ما فيه ديون');for(const x of R.debts)L.push('- '+(x.buyer||'بدون اسم')+': باقي '+nf.format(x.total-x.paidN)+' ريال');if(R.owed>0)L.push('المجموع: '+nf.format(R.owed))}
+  return L.join('\n')}
+function updShare(){document.querySelectorAll('#shPick input').forEach(i=>i.checked=SH.includes(i.value));
+  const ok=SH.length>0,txt=ok?sumText():'';$('sumTxt').value=txt;$('sumPrev').textContent=ok?txt.replace(/\*/g,''):'اختر شي واحد على الأقل.';
+  $('waLink').href=ok?'https://wa.me/?text='+encodeURIComponent(txt):'#';$('waLink').style.opacity=ok?1:.5}
+$('shPick').addEventListener('change',()=>{SH=[...document.querySelectorAll('#shPick input:checked')].map(i=>i.value);try{localStorage.setItem('talyan_share',JSON.stringify(SH))}catch(e){}updShare()});
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
@@ -650,26 +680,28 @@ function openEdit(k,id){fromPick=false;
     const sel=$('dBatch');if(![...sel.options].some(o=>o.value===x.batch)){const o=document.createElement('option');o.value=x.batch;o.textContent=(S.batches.find(b=>b.id===x.batch)||{}).name||'دفعة';sel.appendChild(o)}
     sel.value=x.batch;$('dCount').value=x.count;showDate('dDate',x.date);$('shT').textContent='تعديل النافق'}
   if(k==='e'){const x=S.expenses.find(y=>y.id===id);if(!x)return;openSheet('fExp');CK.forEach(c=>$('r_'+c).hidden=c!==x.cat);
-    $('a_'+x.cat).value=x.amount;if(EX[x.cat])$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
+    $('a_'+x.cat).value=x.amount;if(EX[x.cat])$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));if(x.cat==='other')$('nt_other').value=x.note||'';eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
   EDIT={k,id};const f={b:'fBatch',s:'fSale',d:'fDead',e:'fExp'}[k];$(f).querySelector('.big').textContent='احفظ التعديل';saleHint();deadHint()}
 function done(msg){closeSheet();render();show('vHome');toast(msg,null)}
 
 const EX={rent:['m','عن كم شهر',1],worker:['m','عن كم شهر',1],util:['m','عن كم شهر',1],feed:['x','يكفي كم يوم',30]};
 $('eRows').innerHTML=CK.map(k=>{const x=EX[k];return `<div class="erow" id="r_${k}"><div class="eh"><i style="--c:${CATS[k].c}"></i>${CATS[k].n}</div>
   <div class="eg${x?'':' one'}"><div class="money"><input id="a_${k}" type="number" min="0" inputmode="decimal" placeholder="المبلغ" aria-label="مبلغ ${CATS[k].n}"><span>ريال</span></div>
-  ${x?`<label class="ex">${x[1]}<input id="x_${k}" type="number" min="1" step="1" inputmode="numeric" value="${x[2]}" aria-label="${x[1]}"></label>`:''}</div></div>`}).join('');
+  ${x?`<label class="ex">${x[1]}<input id="x_${k}" type="number" min="1" step="1" inputmode="numeric" value="${x[2]}" aria-label="${x[1]}"></label>`:''}</div>
+  ${k==='other'?`<input id="nt_other" type="text" class="ntin" placeholder="وش هي؟ مثلاً: صيانة، نقل، ملح" aria-label="وش هو المصروف">`:''}</div>`}).join('');
 function eTot(){let t=0,c=0;for(const k of CK){const v=n($('a_'+k).value);$('r_'+k).classList.toggle('on',v>0);if(v>0){t+=v;c++}}
   $('eTot').innerHTML=c?`بتحفظ <b>${nf.format(c)}</b> مصروف، المجموع <b>${nf.format(t)}</b> ريال`:'ما كتبت أي مبلغ.'}
 CK.forEach(k=>$('a_'+k).addEventListener('input',eTot));
-function resetExp(){for(const k of CK){$('a_'+k).value='';if(EX[k])$('x_'+k).value=EX[k][2]}eTot();$('eHint').textContent=''}
+function resetExp(){for(const k of CK){$('a_'+k).value='';if(EX[k])$('x_'+k).value=EX[k][2]}$('nt_other').value='';eTot();$('eHint').textContent=''}
 $('fExp').addEventListener('submit',e=>{e.preventDefault();const d=$('eDate').value,h=$('eHint');
-  const items=CK.filter(k=>n($('a_'+k).value)>0);
+  const items=CK.filter(k=>n($('a_'+k).value)>0);const note=$('nt_other').value.trim();
+  if(items.includes('other')&&!note){h.className='hint err';h.textContent='اكتب وش هو المصروف في خانة «غيره».';return}
   if(!items.length){h.className='hint err';h.textContent='اكتب مبلغ واحد على الأقل.';return}
   if(!d){h.className='hint err';h.textContent='اختر التاريخ.';return}
   if(EDIT&&EDIT.k==='e'){const o=S.expenses.find(y=>y.id===EDIT.id);const k=o.cat,a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;
-    o.amount=a;o.date=d;if(k==='feed')o.est=x;else if(EX[k])o.days=x*30;save();jump(d);resetExp();done('عدّلت المصروف');return}
+    o.amount=a;o.date=d;if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k])o.days=x*30;save();jump(d);resetExp();done('عدّلت المصروف');return}
   let t=0;for(const k of items){const a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;t+=a;
-    S.expenses.push({id:uid(),cat:k,date:d,amount:a,mode:k==='feed'?'open':EX[k]?'span':'day',days:EX[k]&&k!=='feed'?x*30:1,est:k==='feed'?x:undefined})}
+    S.expenses.push({id:uid(),cat:k,date:d,amount:a,mode:k==='feed'?'open':EX[k]?'span':'day',days:EX[k]&&k!=='feed'?x*30:1,est:k==='feed'?x:undefined,note:k==='other'?note:undefined})}
   save();jump(d);resetExp();done('حفظت '+nf.format(items.length)+' مصروف، المجموع '+nf.format(t)+' ريال')});
 $('feedDone').addEventListener('click',()=>{const id=$('tFeed').dataset.id,e=S.expenses.find(x=>x.id===id);if(!e)return;const prev=snap();e.until=TODAY;save();render();toast('سجلت إن العلف خلص '+fmtD(TODAY),prev)});
 
@@ -728,7 +760,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const m=e.target.closest('[data-mk]');if(m){const b=S.batches.find(x=>x.id===m.dataset.mk);if(b){b.market=n(m.value)||undefined;save();render()}}
   const sc=e.target.closest('[data-scn]');if(sc){PS[sc.dataset.scn]=n(sc.value);PCL.delete(sc.dataset.scn);render()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches)return;if(d.matches('details.pj')){d.open?PCL.delete(d.dataset.b):PCL.add(d.dataset.b)}if(d.matches('details.bt')){d.open?OPENB.add(d.dataset.bt):OPENB.delete(d.dataset.bt)}},true);
-$('cpSum').addEventListener('click',async()=>{const t=$('sumTxt');try{await navigator.clipboard.writeText(t.value);toast('نسخت الملخص',null)}catch(err){t.hidden=false;t.select();toast('حدد النص وانسخه',null)}});
+$('cpSum').addEventListener('click',async()=>{const t=$('sumTxt');if(!SH.length)return;try{await navigator.clipboard.writeText(t.value);toast('نسخت الملخص',null)}catch(err){t.hidden=false;t.select();toast('حدد النص وانسخه',null)}});
 $('bkCopy').addEventListener('click',async()=>{const v=JSON.stringify(S);try{await navigator.clipboard.writeText(v);$('bkHint').className='hint g';$('bkHint').textContent='نسخت النسخة الاحتياطية. الصقها في الملاحظات أو أرسلها لنفسك.'}catch(err){$('bkTxt').value=v;$('bkTxt').select();$('bkHint').className='hint';$('bkHint').textContent='النسخة في المربع فوق، حددها وانسخها.'}});
 $('bkLoad').addEventListener('click',()=>{const h=$('bkHint');let x;try{x=JSON.parse($('bkTxt').value)}catch(err){h.className='hint err';h.textContent='النص هذا مو نسخة احتياطية صحيحة.';return}
   if(!x||!Array.isArray(x.batches)){h.className='hint err';h.textContent='النص هذا مو نسخة احتياطية صحيحة.';return}
