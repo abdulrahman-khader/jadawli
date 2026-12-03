@@ -682,13 +682,13 @@ function renderPlan(){if(!R)return;
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-p]'))renderPlan()});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-p]')){S.plan=S.plan||{};S.plan[e.target.id.slice(2)]=e.target.value;save()}});
 $('p_clear').addEventListener('click',()=>{PK.forEach(k=>$('p_'+k).value='');S.plan={};save();$('p_useH').textContent='';renderPlan()});
-$('p_use').addEventListener('click',()=>{const h=$('p_useH');let fR=R.baseV,xR=R.baseF;
-  if(!(fR+xR)){fR=0;xR=0;for(const e of R.E){if(e.mode==='day'||e.last<R.end&&e.s!==Infinity)continue;const len=e.mode==='span'?Math.max(1,n(e.days)):Math.max(1,n(e.est)||30),v=n(e.amount)/len;if(e.cat==='feed')fR+=v;else xR+=v}}
-  if(!(fR+xR)){h.className='hint err';h.textContent='ما لقيت مصاريف مسجلة شغّالة (علف أو إيجار أو عامل).';return}
-  const D=Math.round(pv('days'))||30;$('p_days').value=D;$('p_feed').value=Math.round(fR*D);$('p_exp').value=Math.round(xR*D);
+$('p_use').addEventListener('click',()=>{const h=$('p_useH');let f=0,x=0,c=0;
+  for(const e of S.expenses){c++;if(e.cat==='feed')f+=n(e.amount);else x+=n(e.amount)}
+  if(!c){h.className='hint err';h.textContent='ما فيه مصاريف مسجلة.';return}
+  $('p_feed').value=Math.round(f);$('p_exp').value=Math.round(x);
   const last=S.batches[S.batches.length-1];if(last){if(!$('p_n').value)$('p_n').value=last.count;if(!$('p_price').value)$('p_price').value=last.price}
   S.plan=S.plan||{};PK.forEach(k=>S.plan[k]=$('p_'+k).value);save();
-  h.className='hint g';h.textContent='عبّيت من مصاريفك المسجلة: علف '+nf.format(fR)+' ريال باليوم، ومصاريف '+nf.format(xR)+' ريال باليوم، لمدة '+nf.format(D)+' يوم. تقدر تعدّلها.';renderPlan()});
+  h.className='hint g';h.textContent='عبّيت كل مصاريفك المسجلة ('+nf.format(c)+' مصروف، مع علف الدفعات): علف '+nf.format(f)+' ريال، ومصاريف ثانية '+nf.format(x)+' ريال. اكتب كم يوم تكفي عشان يطلع لك مصروف الطلي باليوم.';renderPlan()});
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
@@ -767,7 +767,7 @@ function openEdit(k,id){fromPick=false;
   if(k==='e'){const x=S.expenses.find(y=>y.id===id);if(!x)return;openSheet('fExp');CK.forEach(c=>$('r_'+c).hidden=c!==x.cat);
     $('a_'+x.cat).value=x.amount;if(EX[x.cat])$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));if(x.cat==='other')$('nt_other').value=x.note||'';{const st=x.start||(x.mode==='open'?'lambs':'paid');if(/^\d{4}-/.test(st)){$('eStartD').value=st;setSt('date')}else setSt(st)}eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
   EDIT={k,id};const f={b:'fBatch',s:'fSale',d:'fDead',e:'fExp'}[k];$(f).querySelector('.big').textContent='احفظ التعديل';saleHint();deadHint()}
-function done(msg){closeSheet();render();show('vHome');toast(msg,null)}
+function done(msg){closeSheet();render();toast(msg,null)}
 
 let ESt='paid';
 const STN={paid:'المبلغ ينحسب من يوم ما دفعته.',lambs:'ما ينحسب لين تدخل الطليان الشبك. لو فيه طليان الحين، يبدأ من يوم الدفع.',date:'يبدأ ينحسب من التاريخ اللي تختاره.'};
