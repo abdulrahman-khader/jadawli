@@ -328,7 +328,8 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <div><label for="p_days">العلف والمصاريف يكفون كم يوم؟</label><input id="p_days" data-p type="number" min="0" inputmode="numeric"></div>
         <div><label for="p_sell">بتبيع الطلي بكم؟ <small>(اختياري)</small></label><div class="money"><input id="p_sell" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
       </div>
-      <button type="button" class="chip" id="p_clear" style="margin-top:12px">مسح الأرقام</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="chip" id="p_use" style="border-color:#0d7468;color:#0d7468;font-weight:700">استعمل مصاريفي المسجلة</button><button type="button" class="chip" id="p_clear">مسح الأرقام</button></div>
+      <p class="hint" id="p_useH"></p>
     </div>
     <div id="p_out"></div>
   </section>
@@ -680,7 +681,14 @@ function renderPlan(){if(!R)return;
   $('p_out').innerHTML=o}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-p]'))renderPlan()});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-p]')){S.plan=S.plan||{};S.plan[e.target.id.slice(2)]=e.target.value;save()}});
-$('p_clear').addEventListener('click',()=>{PK.forEach(k=>$('p_'+k).value='');S.plan={};save();renderPlan()});
+$('p_clear').addEventListener('click',()=>{PK.forEach(k=>$('p_'+k).value='');S.plan={};save();$('p_useH').textContent='';renderPlan()});
+$('p_use').addEventListener('click',()=>{const h=$('p_useH');let fR=R.baseV,xR=R.baseF;
+  if(!(fR+xR)){fR=0;xR=0;for(const e of R.E){if(e.mode==='day'||e.last<R.end&&e.s!==Infinity)continue;const len=e.mode==='span'?Math.max(1,n(e.days)):Math.max(1,n(e.est)||30),v=n(e.amount)/len;if(e.cat==='feed')fR+=v;else xR+=v}}
+  if(!(fR+xR)){h.className='hint err';h.textContent='ما لقيت مصاريف مسجلة شغّالة (علف أو إيجار أو عامل).';return}
+  const D=Math.round(pv('days'))||30;$('p_days').value=D;$('p_feed').value=Math.round(fR*D);$('p_exp').value=Math.round(xR*D);
+  const last=S.batches[S.batches.length-1];if(last){if(!$('p_n').value)$('p_n').value=last.count;if(!$('p_price').value)$('p_price').value=last.price}
+  S.plan=S.plan||{};PK.forEach(k=>S.plan[k]=$('p_'+k).value);save();
+  h.className='hint g';h.textContent='عبّيت من مصاريفك المسجلة: علف '+nf.format(fR)+' ريال باليوم، ومصاريف '+nf.format(xR)+' ريال باليوم، لمدة '+nf.format(D)+' يوم. تقدر تعدّلها.';renderPlan()});
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
