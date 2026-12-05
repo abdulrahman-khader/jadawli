@@ -311,6 +311,8 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
     <textarea id="sumTxt" readonly hidden></textarea>
     <h2>نسبة الربح اللي تبيها</h2>
     <div class="set"><label for="margin">النظام يقترح لك سعر بيع يحقق هالنسبة</label><input id="margin" type="number" min="0" inputmode="decimal" placeholder="٢٠٪"></div>
+    <h2>زيادة الأمان على أقل سعر</h2>
+    <div class="set"><label for="safety">تنضاف دايم على التكلفة في «لا تبيع بأقل من»</label><div class="money" style="width:120px"><input id="safety" type="number" min="0" inputmode="decimal" placeholder="25"><span>ريال</span></div></div>
     <div id="chartWrap"><h2>تكلفة الطلي مع الأيام</h2><div class="fig" id="figW"><svg id="fig" role="img" aria-label="تكلفة الطلي لكل دفعة حسب التاريخ"></svg></div></div>
     <h2>كل شهر</h2>
     <div id="mon"></div>
@@ -494,8 +496,8 @@ function projT(b){if(!R.heads)return '';const f=PS[b.id]||0,k=Math.round(b.rem*f
   return `<details class="pj" data-b="${esc(b.id)}"${PCL.has(b.id)?'':' open'}><summary>كم تبيعه بعد أسبوع لين شهرين؟</summary>
   ${b.rem>1?`<label class="scn">لو بعت منها الحين:<select data-scn="${esc(b.id)}">${[[0,'ولا واحد'],[.25,'ربعها'],[.5,'نصها'],[.75,'ثلاث أرباعها']].map(([v,l])=>`<option value="${v}"${v===f?' selected':''}>${l}${v?' ('+nf.format(Math.round(b.rem*v))+')':''}</option>`).join('')}</select></label>`:''}
   <table class="proj"><thead><tr><th>متى تبيع</th><th>يصرف الطلي</th><th>أقل سعر</th>${m?`<th>بربح ${nf.format(n(S.margin))}٪</th>`:''}</tr></thead><tbody>
-  ${PJ.map(([d,l])=>{const c=b.unit+pd*d;return `<tr><td>${l}<br><small style="color:var(--mute)">${fmtD(ds(R.end+d))}</small></td><td class="e">${d?nf.format(pd*d):nf1.format(pd)+'<br><small>باليوم</small>'}</td><td>${nf.format(Math.ceil(c))}</td>${m?`<td class="s">${nf.format(Math.ceil(c*(1+R.m)))}</td>`:''}</tr>`}).join('')}
-  </tbody></table><p class="pjn">«يصرف الطلي» = كم يصرف من اليوم لين ذاك التاريخ (${nf1.format(pd)} ريال باليوم). ${k?'لما تبيع '+nf.format(k)+'، الباقي يشيل الإيجار والعامل لحاله فيزيد مصروفه، والعلف ما يتغير على الطلي.':'على افتراض إن المصاريف وعدد الطليان يبقون مثل اليوم.'}${R.base?'':' ما فيه مصاريف مسجلة تغطي اليوم.'}</p></details>`}
+  ${PJ.map(([d,l])=>{const c=b.unit+pd*d;return `<tr><td>${l}<br><small style="color:var(--mute)">${fmtD(ds(R.end+d))}</small></td><td class="e">${d?nf.format(pd*d):nf1.format(pd)+'<br><small>باليوم</small>'}</td><td>${nf.format(minP(c))}</td>${m?`<td class="s">${nf.format(Math.ceil(c*(1+R.m)))}</td>`:''}</tr>`}).join('')}
+  </tbody></table><p class="pjn">«أقل سعر» = التكلفة + ${nf.format(SAFE())} ريال زيادة أمان. «يصرف الطلي» = كم يصرف من اليوم لين ذاك التاريخ (${nf1.format(pd)} ريال باليوم). ${k?'لما تبيع '+nf.format(k)+'، الباقي يشيل الإيجار والعامل لحاله فيزيد مصروفه، والعلف ما يتغير على الطلي.':'على افتراض إن المصاريف وعدد الطليان يبقون مثل اليوم.'}${R.base?'':' ما فيه مصاريف مسجلة تغطي اليوم.'}</p></details>`}
 function bpT(b){if(!b.sold&&!b.dead)return '';
   return `<div class="bp"><div class="h"><span>ربح هالدفعة لين الحين</span><b class="${b.prof>=0?'g':'r'}">${money(b.prof)}</b></div><ul>
   ${b.sold?`<li>بعت<b>${nf.format(b.sold)} طلي بـ ${nf.format(b.rev)}</b></li><li>تكلفتها<b>${nf.format(b.cogs)}</b></li>`:''}
@@ -505,6 +507,7 @@ function mkT(b){const mv=n(b.market),pd=pdFor(0);let t='';
     t=df>=0?`<p class="g">لو بعت اليوم بسعر الحراج تربح <b>${nf.format(df)}</b> في الطلي (المجموع ${nf.format(df*b.rem)})${pd>0?`، وبعد حوالي <b>${nf.format(Math.floor(df/pd))}</b> يوم يصير سعر الحراج ما يغطي تكلفتك`:''}.</p>`
       :`<p class="r">سعر الحراج أقل من تكلفتك بـ <b>${nf.format(-df)}</b> في الطلي. لو بعت اليوم تخسر ${nf.format(-df*b.rem)} على الباقي.</p>`}
   return `<div class="mk"><label class="row">سعر الطلي في الحراج اليوم<input type="number" min="0" inputmode="decimal" data-mk="${esc(b.id)}" value="${mv||''}" placeholder="اكتب السعر"></label>${t}</div>`}
+const SAFE=()=>S.safety===''||S.safety==null?25:n(S.safety);const minP=c=>Math.ceil(c)+SAFE();
 const money=v=>(v<0?'−':'')+nf.format(Math.abs(v));
 
 function compute(){
@@ -564,7 +567,7 @@ function compute(){
 
 
 
-function render(){
+function render(){if(document.activeElement!==$('safety'))$('safety').value=S.safety??'';
   compute();const{B}=R;const sim=TODAY!==REAL;
   $('tDate').textContent=(sim?'تجربة: الوضع المتوقع في ':'')+new Date(TODAY+'T00:00:00Z').toLocaleDateString('ar-SA-u-ca-gregory',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
   $('hello').textContent=new Date().getHours()<12?'صباح الخير':'مساء الخير';
@@ -592,10 +595,11 @@ function render(){
     const sub=!b.in?'تاريخ شرائها '+fmtD(b.date):done?'خلصت · '+(b.prof>=0?'ربحت ':'خسرت ')+nf.format(Math.abs(b.prof)):'باقي '+nf.format(b.rem)+' · '+nf.format(b.days)+' يوم'+(n(S.margin)>0?' · بربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'');
     return `<details class="bt${done?' done':''}" data-bt="${esc(b.id)}"${OPENB.has(b.id)?' open':''}>
       <summary><span class="st" style="--c:${b.col}"></span><span class="nm"><b>${esc(b.name||'دفعة')}</b><span>${sub}</span></span>
-      ${b.in&&!done?`<span class="pr"><b>${nf.format(Math.ceil(b.unit))}</b><span>ريال</span></span>`:done?`<span class="pr"><b class="${b.prof>=0?'g':'r'}" style="color:inherit">${money(b.prof)}</b><span>الربح</span></span>`:''}</summary>
+      ${b.in&&!done?`<span class="pr"><b>${nf.format(minP(b.unit))}</b><span>ريال</span></span>`:done?`<span class="pr"><b class="${b.prof>=0?'g':'r'}" style="color:inherit">${money(b.prof)}</b><span>الربح</span></span>`:''}</summary>
       <div class="body">
       ${!b.in||done?`<p class="need">${done?'انباعت أو نفقت كلها.':'تاريخ شرائها بعد تاريخ الحسبة.'}</p>${bpT(b)}`:
-      `${n(b.weight)>0?`<div class="kg">يعني ${nf1.format(b.unit/n(b.weight))} ريال للكيلو (وزن الطلي ${nf1.format(b.weight)} كيلو)</div>`:''}
+      `<div class="kg" style="color:var(--ink);font-size:15px">التكلفة ${nf.format(Math.ceil(b.unit))} + ${nf.format(SAFE())} زيادة أمان = <b style="color:#0d7468">لا تبيع بأقل من ${nf.format(minP(b.unit))}</b></div>
+      ${n(b.weight)>0?`<div class="kg">يعني ${nf1.format(b.unit/n(b.weight))} ريال للكيلو (وزن الطلي ${nf1.format(b.weight)} كيلو)</div>`:''}
       ${n(S.margin)>0?`<span class="sg">عشان تربح ${nf.format(n(S.margin))}٪ بعه بـ ${nf.format(Math.ceil(b.sug))}</span>`:''}
       <div class="acts"><button type="button" class="sell" data-sell="${esc(b.id)}">بيع</button><button type="button" data-dead="${esc(b.id)}">نافق</button></div>
       ${bpT(b)}
@@ -643,8 +647,8 @@ function render(){
 let SH=['stock','price','prof'];try{const v=JSON.parse(localStorage.getItem('talyan_share')||'null');if(Array.isArray(v))SH=v}catch(e){}
 function sumText(){const L=['*حسبة الطليان* - '+fmtD(TODAY)],act=R.B.filter(b=>b.in&&b.rem>0),pd=R.heads?R.base/R.heads:0,sec=t=>{L.push('');L.push('*'+t+'*')};
   if(SH.includes('stock')){sec('الحلال');L.push('في الشبك: '+nf.format(R.heads)+' طلي');for(const b of act)L.push('- '+(b.name||'دفعة')+': باقي '+nf.format(b.rem)+' من '+nf.format(b.count)+' ('+nf.format(b.days)+' يوم)')}
-  if(SH.includes('price')){sec('بكم ينباع اليوم');if(!act.length)L.push('ما فيه حلال');for(const b of act)L.push('- '+(b.name||'دفعة')+': أقل سعر '+nf.format(Math.ceil(b.unit))+(n(S.margin)>0?'، وبربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'')+(n(b.market)>0?'، الحراج '+nf.format(b.market):''))}
-  if(SH.includes('future')){sec('أقل سعر لو أخّرت البيع');for(const b of act){L.push((b.name||'دفعة')+':');for(const [d,l] of PJ.slice(1))L.push('  '+l+': '+nf.format(Math.ceil(b.unit+pd*d))+(n(S.margin)>0?' (بربح: '+nf.format(Math.ceil((b.unit+pd*d)*(1+R.m)))+')':''))}}
+  if(SH.includes('price')){sec('بكم ينباع اليوم');if(!act.length)L.push('ما فيه حلال');for(const b of act)L.push('- '+(b.name||'دفعة')+': لا تبيع بأقل من '+nf.format(minP(b.unit))+(n(S.margin)>0?'، وبربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'')+(n(b.market)>0?'، الحراج '+nf.format(b.market):''))}
+  if(SH.includes('future')){sec('أقل سعر لو أخّرت البيع');for(const b of act){L.push((b.name||'دفعة')+':');for(const [d,l] of PJ.slice(1))L.push('  '+l+': '+nf.format(minP(b.unit+pd*d))+(n(S.margin)>0?' (بربح: '+nf.format(Math.ceil((b.unit+pd*d)*(1+R.m)))+')':''))}}
   if(SH.includes('spend')){sec('كم يصرف الطلي');L.push('باليوم: '+nf1.format(pd)+' ريال');for(const [l,d] of [['بأسبوع',7],['بأسبوعين',14],['بشهر',30],['بشهرين',60]])L.push(l+': '+nf.format(pd*d)+' ريال');
     const ks=CK.filter(k=>R.rateCat[k]);if(R.heads&&ks.length){L.push('وين يروح باليوم:');for(const k of ks)L.push('  '+CATS[k].n+': '+nf2.format(R.rateCat[k]/R.heads))}}
   if(SH.includes('exp')){sec('المصاريف');const tot=Object.values(R.byCat).reduce((a,v)=>a+v,0);L.push('المجموع: '+nf.format(tot)+' ريال');for(const k of CK)if(R.byCat[k]&&k!=='other')L.push('- '+CATS[k].n+': '+nf.format(R.byCat[k]));
@@ -671,13 +675,13 @@ function renderPlan(){if(!R)return;
       ${row('سعر الشراء',nf.format(pr))}${row('نصيبه من العلف',nf.format(fd/N))}${row('نصيبه من المصاريف',nf.format(ex/N))}${row('التكلفة',nf.format(cost),'t')}
       ${dy?row('مصروفه باليوم (علف ومصاريف)',nf2.format((fd+ex)/N/dy)+' ريال')+row('علفه باليوم',nf2.format(fd/N/dy)+' ريال'):''}</ul></div>
     <div class="pres" style="margin-top:10px"><b>بكم تبيع؟</b><ul>
-      ${row('لا تبيع بأقل من',nf.format(Math.ceil(cost)))}${m>0?row('عشان تربح '+nf.format(m)+'٪',nf.format(Math.ceil(cost*(1+m/100)))):''}
+      ${row('التكلفة',nf.format(Math.ceil(cost)))}${row('زيادة الأمان','+ '+nf.format(SAFE()))}${row('لا تبيع بأقل من',nf.format(minP(cost)),'t')}${m>0?row('عشان تربح '+nf.format(m)+'٪',nf.format(Math.ceil(cost*(1+m/100)))):''}
       ${sl?row('لو بعت بـ '+nf.format(sl)+'، الربح للطلي',`<span class="${sl>=cost?'g':'r'}">${money(sl-cost)}</span>`,'t')+row('ربح كل الطليان',`<span class="${sl>=cost?'g':'r'}">${money((sl-cost)*N)}</span>`)+row('نسبة الربح',nf1.format((sl-cost)/cost*100)+'٪'):''}</ul></div></div>`;
   {const D=dy||30,pd=(fd+ex)/N/D,WK=[[1,'أسبوع'],[2,'أسبوعين'],[3,'٣ أسابيع'],[4,'شهر'],[5,'٥ أسابيع'],[6,'شهر ونص'],[7,'٧ أسابيع'],[8,'شهرين']];
    o+=`<div class="pl"><h2>بكم تبيع لو بعت بعد…</h2><p class="sub">من يوم ما تشتري الطليان. مصروف الطلي ${nf2.format(pd)} ريال باليوم${dy?'':' (على افتراض إن العلف والمصاريف يكفون ٣٠ يوم، اكتب الأيام فوق لو غير كذا)'}.</p>
-   <div class="scroll"><table class="ptab"><thead><tr><th>متى</th><th>تكلفة الطلي</th>${m>0?`<th>بربح ${nf.format(m)}٪</th>`:''}${sl?`<th>ربحك بـ ${nf.format(sl)}</th>`:''}</tr></thead><tbody>
-   ${WK.map(([w,l])=>{const c=pr+pd*w*7;return `<tr><td>${l}<br><small style="color:var(--mute)">${nf.format(w*7)} ${w===1?'أيام':'يوم'}</small></td><td>${nf.format(Math.ceil(c))}</td>${m>0?`<td class="g">${nf.format(Math.ceil(c*(1+m/100)))}</td>`:''}${sl?`<td class="${sl>=c?'g':'r'}">${money(sl-c)}</td>`:''}</tr>`}).join('')}
-   </tbody></table></div><p class="note" style="margin:8px 0 0">«تكلفة الطلي» يعني أقل سعر تبيعه فيه عشان ما تخسر.</p></div>`}
+   <div class="scroll"><table class="ptab"><thead><tr><th>متى</th><th>أقل سعر</th>${m>0?`<th>بربح ${nf.format(m)}٪</th>`:''}${sl?`<th>ربحك بـ ${nf.format(sl)}</th>`:''}</tr></thead><tbody>
+   ${WK.map(([w,l])=>{const c=pr+pd*w*7;return `<tr><td>${l}<br><small style="color:var(--mute)">${nf.format(w*7)} ${w===1?'أيام':'يوم'}</small></td><td>${nf.format(minP(c))}</td>${m>0?`<td class="g">${nf.format(Math.ceil(c*(1+m/100)))}</td>`:''}${sl?`<td class="${sl>=c?'g':'r'}">${money(sl-c)}</td>`:''}</tr>`}).join('')}
+   </tbody></table></div><p class="note" style="margin:8px 0 0">«أقل سعر» = تكلفة الطلي + ${nf.format(SAFE())} ريال زيادة أمان. تقدر تغيّر الزيادة من التقارير.</p></div>`}
   $('p_out').innerHTML=o}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-p]'))renderPlan()});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-p]')){S.plan=S.plan||{};S.plan[e.target.id.slice(2)]=e.target.value;save()}});
@@ -692,7 +696,7 @@ $('p_use').addEventListener('click',()=>{const h=$('p_useH');let f=0,x=0,c=0;
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
-  if(!c||!p){h.className='hint';h.textContent=b.in?'لا تبيع بأقل من '+nf.format(Math.ceil(b.unit))+' ريال.':'';return}
+  if(!c||!p){h.className='hint';h.textContent=b.in?'لا تبيع بأقل من '+nf.format(minP(b.unit))+' ريال (التكلفة + '+nf.format(SAFE())+').':'';return}
   const pr=(p-b.unit)*c;h.className='hint '+(pr>=0?'g':'err');h.textContent=(pr>=0?'بتربح تقريباً ':'بتخسر تقريباً ')+nf.format(Math.abs(pr))+' ريال'}
 function deadHint(){const h=$('dHint'),b=R&&R.byId[$('dBatch').value];if(!b||!b.in){h.textContent='';return}
   const c=n($('dCount').value);if(!c){h.className='hint';h.textContent='خسارته تتوزع على الباقي من نفس الدفعة.';return}
@@ -829,6 +833,7 @@ $('fBatch').addEventListener('submit',e=>{e.preventDefault();const c=Math.round(
   save();jump(d);['bName','bCount','bPrice','bWeight','bFeed'].forEach(k=>$(k).value='');$('bFeedD').value=30;
   done('أضفت دفعة '+nf.format(c)+' طلي'+(fa>0?' وعلف '+nf.format(fa)+' ريال':''))});
 $('margin').addEventListener('input',()=>{S.margin=$('margin').value;save();render()});
+$('safety').addEventListener('input',()=>{S.safety=$('safety').value;save();render()});
 ['sBatch','sCount','sPrice'].forEach(k=>$(k).addEventListener('input',saleHint));
 ['dBatch','dCount'].forEach(k=>$(k).addEventListener('input',deadHint));
 document.addEventListener('click',e=>{
@@ -861,7 +866,7 @@ $('vDate').addEventListener('change',()=>{const v=$('vDate').value;if(!v)return;
 $('vReset').addEventListener('click',()=>{TODAY=REAL;$('vDate').value=REAL;$('simBox').hidden=true;render()});
 
 function setToday(){TODAY=REAL;const all=[...S.batches,...S.sales,...S.deaths,...S.expenses].map(x=>x.date).filter(x=>x>REAL).sort();if(all.length)TODAY=all[all.length-1];$('vDate').value=TODAY}
-setToday();$('margin').value=S.margin;
+setToday();$('margin').value=S.margin;$('safety').value=S.safety??'';
 setCS('sync');render();
 }
 </script>
