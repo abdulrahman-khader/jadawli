@@ -426,7 +426,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
       <p class="hint" id="sHint"></p><button class="big" type="submit">سجّل البيع</button>
     </form>
     <div class="f" id="fFeed" hidden>
-      <div class="seg ftabs" id="fdTabs"><button type="button" data-ft="buy" class="on">اشتريت علف</button><button type="button" data-ft="rat">كم تعطيهم باليوم</button><button type="button" data-ft="types">أنواع العلف</button></div>
+      <div class="seg ftabs" id="fdTabs" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-ft="buy" class="on">اشتريت</button><button type="button" data-ft="cnt">كم عندك؟</button><button type="button" data-ft="rat">باليوم</button><button type="button" data-ft="types">الأنواع</button></div>
       <form id="fdBuy" novalidate>
         <label for="fbType">النوع</label><select id="fbType"></select>
         <div class="two"><div><label for="fbQty" id="fbQtyL">كم</label><input id="fbQty" type="number" min="0" step="any" inputmode="decimal"></div>
@@ -434,6 +434,12 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <p class="fo" id="fbOut"></p>
         <label for="fbDate">التاريخ</label><input id="fbDate" type="date">
         <p class="hint" id="fbHint"></p><button class="big" type="submit">أضف للمخزون</button>
+      </form>
+      <form id="fdCnt" hidden novalidate>
+        <p class="note" style="margin:0 0 8px">اكتب العلف اللي عندك فعلاً الحين. لأول مرة، أو لو عديته ولقيته غير اللي يقوله النظام. اترك النوع فاضي لو ما تبي تغيّره.</p>
+        <div id="fcList"></div>
+        <label for="fcDate">التاريخ</label><input id="fcDate" type="date">
+        <p class="hint" id="fcHint"></p><button class="big" type="submit">احفظ الكمية</button>
       </form>
       <form id="fdRat" hidden novalidate>
         <p class="note" style="margin:0 0 8px">الكمية تتكرر كل يوم تلقائي لين تغيّرها. تنحسب على كل الطليان اللي في الشبك.</p>
@@ -488,10 +494,10 @@ const CATS={rent:{n:'إيجار الشبك',d:30,rec:true,c:'#f0b43c'},worker:{n
   util:{n:'كهرباء وموية',d:30,rec:true,c:'#a07cd6'},other:{n:'غيره',d:1,rec:false,c:'#9aa59e'}};
 const CK=Object.keys(CATS);
 const PART={buy:{n:'سعر الشراء',c:'#1f6e4c'},...CATS,dead:{n:'نصيبه من النافق',c:'#e5533d'}};
-const EMPTY=()=>({margin:'20',batches:[],sales:[],deaths:[],expenses:[],feedTypes:[],feedBuys:[],rations:[]});
+const EMPTY=()=>({margin:'20',batches:[],sales:[],deaths:[],expenses:[],feedTypes:[],feedBuys:[],rations:[],feedCounts:[]});
 const uid=()=>Math.random().toString(36).slice(2,9);
 function normalize(x){x=x&&typeof x==='object'?x:EMPTY();
-  ['batches','sales','deaths','expenses','feedTypes','feedBuys','rations'].forEach(k=>x[k]=Array.isArray(x[k])?x[k]:[]);if(x.margin===''||x.margin==null)x.margin='20';
+  ['batches','sales','deaths','expenses','feedTypes','feedBuys','rations','feedCounts'].forEach(k=>x[k]=Array.isArray(x[k])?x[k]:[]);if(x.margin===''||x.margin==null)x.margin='20';
   for(const e of x.expenses){if(e.mode)continue;
     if(e.cat==='feed'&&(e.rec||n(e.days)>1)){e.mode='open';if(!e.rec)e.until=ds(day(e.date)+n(e.days)-1);else delete e.until}
     else if(e.rec||n(e.days)>1){e.mode='span';if(e.rec)e.days=30;delete e.until}
@@ -581,13 +587,14 @@ function compute(){
     else e.last=e.s===Infinity?-Infinity:e.s;
     if(e.mode==='day'&&e.bs){const a=Math.min(...e.bs.map(id=>byId[id].d));e.s=Math.max(e.s===Infinity?a:e.s,a);e.last=e.s;e.tb=true}}
   // feed stock
-  const FT={};for(const t of (S.feedTypes||[]))FT[t.id]={...t,q:0,v:0,short:null,used:0,cost:0,lastPrice:0,bought:0};
+  const FT={};for(const t of (S.feedTypes||[]))FT[t.id]={...t,q:0,v:0,short:null,used:0,cost:0,lastPrice:0,bought:0,counted:null};
   const meas=(t,f)=>t.unit==='bag'?Math.max(0.01,n(f&&f.bpb)||n(t.bpb)||1):1;
   const FBY=(S.feedBuys||[]).filter(f=>FT[f.type]).map(f=>({...f,d:day(f.date)}));
+  const FCN=(S.feedCounts||[]).filter(c=>FT[c.type]).map(c=>({...c,d:day(c.date)}));
   const RAT=(S.rations||[]).filter(r=>FT[r.type]).map(r=>({...r,d:day(r.date)})).sort((a,b)=>a.d-b.d||(a.id<b.id?-1:1));
   const ratAt=(tid,d)=>{let v=0;for(const r of RAT)if(r.type===tid&&r.d<=d)v=n(r.amt);return v};
   const lossM={},HD={};let rateCat={},lambDays=0,feedAlloc=0;
-  const starts=[...B.map(b=>b.d),...E.map(e=>e.d),...FBY.map(f=>f.d)];
+  const starts=[...B.map(b=>b.d),...E.map(e=>e.d),...FBY.map(f=>f.d),...FCN.map(c=>c.d)];
   const start=starts.length?Math.min(...starts):end;
   for(let d=start;d<=end;d++){
     const mo=mk(ds(d));
@@ -596,6 +603,7 @@ function compute(){
     for(const x of deaths)if(x.d===d){const b=byId[x.batch];x.cost=b.unit;const c=n(x.count);b.pres-=c;b.dead+=c;
       if(b.pres>0){const add=c*b.unit/b.pres;b.unit+=add;b.cats.dead=(b.cats.dead||0)+add}else{lossM[mo]=(lossM[mo]||0)+c*b.unit;b.dloss+=c*b.unit}}
     for(const f of FBY)if(f.d===d){const t=FT[f.type],mq=n(f.qty)*meas(t,f);t.q+=mq;t.v+=n(f.qty)*n(f.price);t.bought+=mq;if(mq)t.lastPrice=n(f.qty)*n(f.price)/mq}
+    for(const c of FCN)if(c.d===d){const t=FT[c.type],avg=t.q>1e-9?t.v/t.q:(t.lastPrice||n(t.price)/meas(t));t.q=n(c.qty);t.v=t.q*avg;if(!t.lastPrice)t.lastPrice=avg;t.counted=c.d}
     let tot=0;for(const b of B)if(b.pres>0)tot+=b.pres;HD[d]=tot;
     const items=[];
     if(tot>0)for(const id in FT){const t=FT[id],r=ratAt(id,d);if(r>0){const c=Math.min(r,t.q);if(c>1e-9){const cost=c*(t.v/t.q);t.q-=c;t.v-=cost;t.used+=c;t.cost+=cost;items.push({cat:'feed',v:cost,bs:null})}if(c<r-1e-9&&t.short==null)t.short=d}}
@@ -613,7 +621,7 @@ function compute(){
     b.rem=b.in?Math.max(0,b.pres):0;heads+=b.rem;b.sug=b.unit*(1+m);b.days=b.in?end-b.d+1:0}
   const rate=Object.values(rateCat).reduce((a,v)=>a+v,0);
   // feed status now
-  let feedNow=0;const FS=Object.values(FT).map(t=>{const r=ratAt(t.id,end),avg=t.q>1e-9?t.v/t.q:t.lastPrice,dl=r>0?t.q/r:Infinity;feedNow+=r>0&&(t.q>1e-9||t.lastPrice)?r*avg:0;
+  let feedNow=0;const FS=Object.values(FT).map(t=>{if(t.counted!=null&&t.short!=null&&t.short<t.counted)t.short=null;const r=ratAt(t.id,end),avg=t.q>1e-9?t.v/t.q:t.lastPrice,dl=r>0?t.q/r:Infinity;feedNow+=r>0&&(t.q>1e-9||t.lastPrice)?r*avg:0;
     return {...t,r,avg,daysLeft:dl,dayCost:r*avg,mu:t.unit==='bag'?'برميل':'ربطة'}});
   // monthly
   const M={};const g=k=>M[k]=M[k]||{buyN:0,buy:0,exp:0,soldN:0,rev:0,deadN:0,prof:0};
@@ -662,12 +670,12 @@ function render(){if(document.activeElement!==$('safety'))$('safety').value=S.sa
      return `<div class="fi"><div><span>${f.unit?nf.format(f.qty)+' '+(f.unit==='bag'?'كيس':'ربطة')+' · '+rFrac(n(f.ration))+(f.unit==='bag'?'برميل':'ربطة')+' باليوم':'شريته '+fmtD(f.date)+' بـ '+nf.format(f.amount)}</span>
        <small>${nf.format(n(f.amount)/est)} ريال باليوم · صار له ${nf.format(used)} يوم${left>0?'، باقي تقريباً '+nf.format(left)+' يوم':'، المفروض خلص'}${f.waited?' · بدأ مع الطليان':''}</small></div>
        <button type="button" data-fdone="${esc(f.id)}">خلص</button></div>`}).join('')}</div>`}
-  {const L=R.FS.filter(t=>t.bought>0||t.r>0);$('tStock').hidden=!L.length&&!S.feedTypes.length;
+  {const L=R.FS.filter(t=>t.bought>0||t.r>0||t.counted!=null);$('tStock').hidden=!L.length&&!S.feedTypes.length;
    $('tStock').innerHTML=`<div class="sh2"><b>العلف</b><span>${R.feedNow?'الصرف اليوم '+nf.format(R.feedNow)+' ريال'+(R.heads?' ('+nf2.format(R.feedNow/R.heads)+' للطلي)':''):''}</span></div>`+
    (L.length?L.map(t=>{const out=t.q<=1e-9,low=!out&&t.r>0&&t.daysLeft<3;
      return `<div class="si${out?' out':low?' low':''}"><b>${esc(t.name||'علف')}</b><span class="q">${out?'خلص':'باقي '+nf1.format(t.q)+' '+t.mu}</span>
      <small>${t.r?rFrac(t.r)+t.mu+' باليوم = '+nf.format(t.dayCost)+' ريال':'ما تعطيهم منه'}${t.r&&!out?' · يكفي '+nf1.format(t.daysLeft)+' يوم ('+fmtD(ds(R.end+Math.floor(t.daysLeft)))+')':''}${out&&t.r?' · سجّل شراء جديد':''}${t.short!=null?' · خلص يوم '+fmtD(ds(t.short))+(R.heads?'':''):''}</small></div>`}).join(''):'<p class="note" style="margin:8px 0 0">سجّل أول شراء علف.</p>')+
-   `<div class="btns2"><button type="button" data-fopen="buy">اشتريت علف</button><button type="button" data-fopen="rat">غيّر الكمية</button></div>`}
+   `<div class="btns2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-fopen="buy">اشتريت</button><button type="button" data-fopen="cnt">كم عندك؟</button><button type="button" data-fopen="rat">باليوم</button></div>`}
   $('tOwedN').textContent=nf.format(R.owed);
   const w=$('tWarn');w.hidden=!(R.lossTot>0);if(R.lossTot>0)w.textContent='انتبه: '+nf.format(R.lossTot)+' ريال راحت خسارة (مصاريف والشبك فاضي، أو نافق ما بقى من دفعته أحد).';
 
@@ -715,6 +723,7 @@ function render(){if(document.activeElement!==$('safety'))$('safety').value=S.sa
 
   const L=[
     ...S.feedBuys.map(f=>{const t=S.feedTypes.find(x=>x.id===f.type)||{};return{date:f.date,t:'شراء علف: '+esc(t.name||''),c:'#6a9a2e',k:'fb',id:f.id,det:nf.format(f.qty)+' '+(t.unit==='bag'?'كيس':'ربطة')+' × '+nf.format(f.price)+(t.unit==='bag'?' · '+nf1.format(n(f.qty)*(n(f.bpb)||1))+' برميل':''),a:nf.format(n(f.qty)*n(f.price))}}),
+    ...S.feedCounts.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{date:x.date,t:'جرد علف: '+esc(t.name||''),c:'#a5c97a',k:'fc',id:x.id,det:'عندك '+nf1.format(x.qty)+' '+muOf(t),a:'',noEdit:true}}),
     ...S.rations.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{date:x.date,t:'كمية العلف: '+esc(t.name||''),c:'#a5c97a',k:'fr',id:x.id,det:n(x.amt)?rFrac(n(x.amt))+muOf(t)+' باليوم من هاليوم':'وقف من هاليوم',a:'',noEdit:true}}),
     ...S.batches.map(b=>({date:b.date,t:'شراء دفعة',c:'#0d7468',k:'b',id:b.id,det:`${esc(b.name||'دفعة')}: ${nf.format(b.count)} طلي × ${nf.format(b.price)}${n(b.weight)?' · '+nf1.format(b.weight)+' كيلو':''}`,a:nf.format(n(b.count)*n(b.price))})),
     ...R.sales.map(s=>{const b=R.byId[s.batch];const p=s.cost==null?null:(n(s.price)-s.cost)*n(s.count);
@@ -817,7 +826,7 @@ const BTN={fBatch:'أضف الدفعة',fExp:'احفظ المصاريف',fSale:'
 const FORMS=['fBatch','fExp','fSale','fDead','fPay','fFeed'];
 let fromPick=true;
 const DW={};
-for(const id of ['bDate','eDate','sDate','dDate','fbDate','frDate']){const inp=$(id),lab=document.querySelector(`label[for=${id}]`);
+for(const id of ['bDate','eDate','sDate','dDate','fbDate','frDate','fcDate']){const inp=$(id),lab=document.querySelector(`label[for=${id}]`);
   const wrap=inp.parentElement.tagName==='DIV'&&inp.parentElement.parentElement.classList.contains('two')?[inp.parentElement]:[lab,inp];
   const line=document.createElement('div');line.className='dauto';line.innerHTML='<span></span><button type="button">تاريخ ثاني</button>';
   const form=inp.closest('form');form.insertBefore(line,form.querySelector('.hint'));
@@ -874,11 +883,11 @@ $('eRows').innerHTML=CK.map(k=>{const x=EX[k];return `<div class="erow" id="r_${
   ${k==='other'?`<input id="nt_other" type="text" class="ntin" placeholder="وش هي؟ مثلاً: صيانة، نقل، ملح" aria-label="وش هو المصروف">`:''}</div>`}).join('');
 const rFrac=v=>v===1?'':v===0.5?'نص ':v===0.25?'ربع ':nf2.format(v)+' ';
 // ---------- feed sheet ----------
-const FTAB=['buy','rat','types'];let FTE=null,FBE=null,ftU='bag';
+const FTAB=['buy','cnt','rat','types'];let FTE=null,FBE=null,ftU='bag';
 const tName=t=>t?(t.name||'علف')+' ('+(t.unit==='bag'?'كيس':'ربطة')+')':'';
 const muOf=t=>t&&t.unit==='bag'?'برميل':'ربطة';
-function fdTab(k){FTAB.forEach(x=>{$({buy:'fdBuy',rat:'fdRat',types:'fdTypes'}[x]).hidden=x!==k});document.querySelectorAll('#fdTabs button').forEach(b=>b.classList.toggle('on',b.dataset.ft===k));
-  if(k==='buy')fbFill();if(k==='rat')frFill();if(k==='types')ftFill()}
+function fdTab(k){FTAB.forEach(x=>{$({buy:'fdBuy',cnt:'fdCnt',rat:'fdRat',types:'fdTypes'}[x]).hidden=x!==k});document.querySelectorAll('#fdTabs button').forEach(b=>b.classList.toggle('on',b.dataset.ft===k));
+  if(k==='buy')fbFill();if(k==='cnt')fcFill();if(k==='rat')frFill();if(k==='types')ftFill()}
 $('fdTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;if(b.dataset.ft!=='types'&&!S.feedTypes.length){fdTab('types');$('ftHint').className='hint err';$('ftHint').textContent='أضف نوع علف أول.';return}fdTab(b.dataset.ft)});
 function feedOpen(tab){FBE=null;FTE=null;$('fdBuy').querySelector('.big').textContent='أضف للمخزون';fdTab(S.feedTypes.length?tab:'types')}
 function fbFill(){const cur=$('fbType').value;$('fbType').innerHTML=S.feedTypes.map(t=>`<option value="${esc(t.id)}">${esc(tName(t))}</option>`).join('');
@@ -893,6 +902,16 @@ $('fdBuy').addEventListener('submit',e=>{e.preventDefault();const h=$('fbHint'),
   const rec={type:t.id,date:d,qty:q,price:p,bpb:t.unit==='bag'?(n(t.bpb)||1):undefined};
   if(FBE){Object.assign(S.feedBuys.find(x=>x.id===FBE),rec)}else S.feedBuys.push({id:uid(),...rec});
   if(p!==n(t.price))t.price=p;save();jump(d);const ed=!!FBE;FBE=null;done(ed?'عدّلت شراء العلف':'أضفت '+nf.format(q)+' '+(t.unit==='bag'?'كيس':'ربطة')+' '+(t.name||'')+' للمخزون')});
+function fcFill(){$('fcList').innerHTML=R.FS.map(t=>{const bag=t.unit==='bag',bp=n(t.bpb)||1;return `<div class="rrow"><div class="h"><span>${esc(t.name||'علف')}</span><small>النظام يقول: ${nf1.format(t.q)} ${t.mu}${bag&&bp>1?' ('+nf1.format(t.q/bp)+' كيس)':''}</small></div>
+    <div class="g3" style="${bag?'':'grid-template-columns:1fr'}">${bag?`<label>أكياس مقفلة<input id="fcb_${esc(t.id)}" data-tid="${esc(t.id)}" type="number" min="0" step="1" inputmode="numeric"></label><label>براميل مفتوحة<input id="fco_${esc(t.id)}" data-tid="${esc(t.id)}" type="number" min="0" step="0.25" inputmode="decimal"></label>`:`<label>كم ربطة<input id="fcb_${esc(t.id)}" data-tid="${esc(t.id)}" type="number" min="0" step="0.25" inputmode="decimal"></label>`}</div>
+    <p class="fo" id="fcx_${esc(t.id)}"></p></div>`}).join('')||'<p class="note">أضف نوع علف أول من «الأنواع».</p>';fcCalc();$('fcHint').textContent=''}
+const fcVal=t=>{const b=$('fcb_'+t.id),o=$('fco_'+t.id);if(!b)return null;if(b.value===''&&(!o||o.value===''))return null;return t.unit==='bag'?n(b.value)*(n(t.bpb)||1)+n(o&&o.value):n(b.value)};
+function fcCalc(){for(const t of R.FS){const v=fcVal(t),o=$('fcx_'+t.id);if(!o)continue;if(v==null){o.textContent='';continue}
+  const r=t.r;o.innerHTML=`عندك <b>${nf1.format(v)} ${t.mu}</b>${Math.abs(v-t.q)>1e-6?' (النظام كان يقول '+nf1.format(t.q)+')':''}${r?` · يكفي <b>${nf1.format(v/r)} يوم</b>`:''}`}}
+$('fcList').addEventListener('input',fcCalc);
+$('fdCnt').addEventListener('submit',e=>{e.preventDefault();const d=$('fcDate').value,h=$('fcHint');h.className='hint err';if(!d){h.textContent='اختر التاريخ.';return}let c=0;
+  for(const t of R.FS){const v=fcVal(t);if(v==null)continue;S.feedCounts=S.feedCounts.filter(x=>!(x.type===t.id&&x.date===d));S.feedCounts.push({id:uid(),type:t.id,date:d,qty:v});c++}
+  if(!c){h.textContent='اكتب الكمية لنوع واحد على الأقل.';return}save();jump(d);done('حفظت كمية العلف اللي عندك')});
 function frFill(){const L=R.FS;$('frList').innerHTML=L.map(t=>{const u=muOf(t);return `<div class="rrow"><div class="h"><span>${esc(t.name||'علف')}</span><small>الحين: ${t.r?rFrac(t.r)+u+' باليوم':'ما تعطيهم'}</small></div>
     <div class="rat" data-for="rv_${esc(t.id)}"><button type="button" data-r="1">${u}</button><button type="button" data-r="0.5">نص</button><button type="button" data-r="0.25">ربع</button><button type="button" data-r="0">وقف</button><input id="rv_${esc(t.id)}" data-tid="${esc(t.id)}" type="number" min="0" step="0.05" inputmode="decimal" value="${t.r||''}" placeholder="${u}"></div>
     <p class="fo" id="ro_${esc(t.id)}"></p></div>`}).join('');frCalc();$('frHint').textContent=''}
@@ -995,6 +1014,7 @@ document.addEventListener('click',e=>{
   if(k==='e'){S.expenses=S.expenses.filter(s=>s.id!==id);toast('حذفت المصروف',prev)}
   if(k==='fb'){S.feedBuys=S.feedBuys.filter(s=>s.id!==id);toast('حذفت شراء العلف',prev)}
   if(k==='fr'){S.rations=S.rations.filter(s=>s.id!==id);toast('حذفت تغيير الكمية',prev)}
+  if(k==='fc'){S.feedCounts=S.feedCounts.filter(s=>s.id!==id);toast('حذفت الجرد',prev)}
   save();render()});
 document.addEventListener('change',e=>{const m=e.target.closest('[data-mk]');if(m){const b=S.batches.find(x=>x.id===m.dataset.mk);if(b){b.market=n(m.value)||undefined;save();render()}}
   const sc=e.target.closest('[data-scn]');if(sc){PS[sc.dataset.scn]=n(sc.value);PCL.delete(sc.dataset.scn);render()}});
