@@ -502,6 +502,7 @@ function normalize(x){x=x&&typeof x==='object'?x:EMPTY();
     if(e.cat==='feed'&&(e.rec||n(e.days)>1)){e.mode='open';if(!e.rec)e.until=ds(day(e.date)+n(e.days)-1);else delete e.until}
     else if(e.rec||n(e.days)>1){e.mode='span';if(e.rec)e.days=30;delete e.until}
     else e.mode='day';delete e.rec}
+  {const old=x.expenses.filter(e=>e.cat==='feed');if(old.length){x.oldFeed=(x.oldFeed||[]).concat(old);x.expenses=x.expenses.filter(e=>e.cat!=='feed');x._mig=true}}
   return x}
 let S=normalize(null),UID=null;
 const LKEY=()=>'talyan_'+UID;
@@ -516,7 +517,7 @@ function queueCloud(){if(!CLOUD)return;clearTimeout(cT);cT=setTimeout(push,700)}
 async function push(){if(!CLOUD)return;if(cBusy){cDirty=true;return}cBusy=true;setCS('saving');
   try{await CLOUD.set({state:JSON.stringify(S),at:n(S.at)});setCS('ok')}catch(e){setCS(e&&e.code==='invalid_argument'?'ro':'err')}
   cBusy=false;if(cDirty){cDirty=false;push()}}
-function adopt(x){S=normalize(x);saveLocal();$('margin').value=S.margin;setToday();render()}
+function adopt(x){S=normalize(x);if(S._mig){delete S._mig;save()}else saveLocal();$('margin').value=S.margin;setToday();render()}
 let UNSUB=null;
 window.APP={
   async onUser(u,api){UID=u.uid;$('acEmail').textContent=u.email||'';$('auth').hidden=true;
@@ -525,7 +526,7 @@ window.APP={
     CLOUD={set:d=>api.set(d)};setCS('sync');const t=setTimeout(()=>{if(cState==='sync')setCS('slow')},10000);
     try{const d=await api.get();clearTimeout(t);let rs=null;try{rs=d&&d.state?JSON.parse(d.state):null}catch(e){}
       if(rs&&(n(rs.at)>n(S.at)||!hasData(S)))adopt(rs);
-      if(hasData(S)&&(!rs||n(S.at)>n(rs.at)))await push();else setCS('ok');
+      if(S._mig){delete S._mig;S.at=Date.now();saveLocal();await push()}else if(hasData(S)&&(!rs||n(S.at)>n(rs.at)))await push();else setCS('ok');
       if(UNSUB)UNSUB();UNSUB=api.sub((d,pending)=>{if(pending||cBusy||!d||!d.state)return;try{const v=JSON.parse(d.state);if(n(v.at)>n(S.at))adopt(v)}catch(e){}},()=>setCS('err'));
     }catch(e){clearTimeout(t);setCS('err')}},
   onSignedOut(){if(UNSUB){UNSUB();UNSUB=null}UID=null;CLOUD=null;S=normalize(null);render();
