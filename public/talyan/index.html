@@ -145,6 +145,19 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .toast.on{display:flex}.toast button{min-height:36px;background:var(--camel);color:#22170f;border:0}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.qa button{min-height:76px;font-size:13px;padding:4px}.qa i{width:32px;height:32px;font-size:20px}
+.stock{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stock .sh2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.stock .sh2 b{font-size:16px}.stock .sh2 span{font-size:13px;color:var(--mute)}
+.si{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px dashed var(--line)}.si:first-of-type{border-top:0}
+.si b{font-size:15px}.si small{grid-column:1/-1;font-size:13px;color:var(--mute)}.si .q{font-weight:800;white-space:nowrap}
+.si.low .q{color:#b8661b}.si.out .q{color:var(--rInk)}
+.stock .btns2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.stock .btns2 button{min-height:44px;font-weight:700;border-radius:12px}
+.stock .btns2 button:first-child{background:#0d7468;color:#fff;border-color:#0d7468}
+.ftabs{margin-bottom:12px}
+.rrow{background:var(--field);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.rrow .h{display:flex;justify-content:space-between;font-weight:800}.rrow .h small{font-weight:400;color:var(--mute)}
+.tyl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--field);border-radius:12px;margin-bottom:6px}
+.tyl small{display:block;color:var(--mute);font-size:13px}.tyl .bt{display:flex;gap:6px}.tyl .bt button{min-height:38px;padding:4px 10px;font-size:13px;background:#fff}
 .fi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.fi:first-of-type{border-top:0}
 .fi span{display:block;font-size:14px;font-weight:700}.fi small{display:block;font-size:12.5px;color:var(--mute)}
 .fi button{flex:none;min-height:40px;padding:4px 14px;background:#fff;border:2px solid #0d7468;color:#0d7468;font-weight:800}
@@ -214,7 +227,7 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .stats>*{border:1px solid var(--line);border-radius:14px;padding:10px;text-align:start;background:#fff;font:inherit;color:inherit;min-height:0}
 .stats p{margin:0;font-size:12px;color:var(--mute)}.stats b{font-size:21px;font-weight:800;white-space:nowrap}.stats small{font-size:12px;color:var(--mute);margin-inline-start:4px}
 .stats .ow{border-color:#f3dcc0;background:#fff7ee;cursor:pointer}.stats .ow p,.stats .ow b{color:#8a4b0f}
-.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.qa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
 .qa button{border:0;background:var(--field);border-radius:16px;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;color:var(--ink);padding:6px}
 .qa i{width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;line-height:1}
 .homex{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:4px 14px}
@@ -284,12 +297,14 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
       </div>
       <div class="qa">
         <button type="button" data-q="fBatch"><i style="--c:#0d7468">+</i>دفعة</button>
+        <button type="button" data-q="fFeed"><i style="--c:#6a9a2e">≋</i>علف</button>
         <button type="button" data-q="fExp"><i style="--c:#d98324">−</i>مصروف</button>
         <button type="button" data-q="fSale"><i style="--c:#2f6fb0">↑</i>بيع</button>
         <button type="button" data-q="fDead"><i style="--c:#c4442f">×</i>نافق</button>
       </div>
       <details class="homex" id="perBox"><summary>كم يصرف الطلي؟</summary><div class="per" id="tPer"></div><ul class="bl" id="tBrk"></ul></details>
       <div class="wait" id="tWait" hidden></div>
+      <div class="stock" id="tStock" hidden></div>
       <div class="feed" id="tFeed" hidden></div>
       <button type="button" class="cta" id="tCta" hidden>+ سجّل المصاريف (إيجار، عامل، علف)</button>
       <p class="warn" id="tWarn" hidden></p>
@@ -392,19 +407,9 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
     <form class="f" id="fExp" hidden>
       <p class="sub" style="margin:0 0 6px;color:var(--mute);font-size:14px">اكتب مبلغ كل شي دفعته في خانته، واترك الباقي فاضي. كل مصروف ينحفظ لحاله.</p>
       <div id="eRows"></div>
-      <div class="erow" id="r_feed2"><div class="eh"><i style="--c:#8cc152"></i>علف</div>
-        <div class="fl" id="fl_bag"><div class="fh">أكياس</div>
-          <div class="g3"><label>كم كيس<input id="fb_q" type="number" min="0" inputmode="numeric"></label><label>سعر الكيس<input id="fb_p" type="number" min="0" inputmode="decimal"></label><label>الكيس كم برميل؟<input id="fb_b" type="number" min="0" step="0.25" inputmode="decimal" value="1"></label></div>
-          <div class="rat" data-for="fb_r"><span>تعطيهم باليوم:</span><button type="button" data-r="1">برميل</button><button type="button" data-r="0.5">نص</button><button type="button" data-r="0.25">ربع</button><input id="fb_r" type="number" min="0" step="0.05" inputmode="decimal" placeholder="برميل"></div>
-          <p class="fo" id="fb_o"></p></div>
-        <div class="fl" id="fl_bale"><div class="fh">ربطات</div>
-          <div class="g3" style="grid-template-columns:1fr 1fr"><label>كم ربطة<input id="fr_q" type="number" min="0" inputmode="numeric"></label><label>سعر الربطة<input id="fr_p" type="number" min="0" inputmode="decimal"></label></div>
-          <div class="rat" data-for="fr_r"><span>تعطيهم باليوم:</span><button type="button" data-r="1">ربطة</button><button type="button" data-r="0.5">نص</button><button type="button" data-r="0.25">ربع</button><input id="fr_r" type="number" min="0" step="0.05" inputmode="decimal" placeholder="ربطة"></div>
-          <p class="fo" id="fr_o"></p></div>
-      </div>
       <div class="mtot" id="eTot">ما كتبت أي مبلغ.</div>
-      <div class="stbox" id="onBox"><div class="h">البيطري و«غيره» على مين؟</div>
-        <select id="eOn" aria-label="المصروف على مين"></select><p>لو اخترت دفعة، المبلغ يتقسم على طليانها بس (مثل نقلها أو علاجها).</p></div>
+      <div class="stbox" id="onBox"><div class="h">على أي دفعات؟</div>
+        <div class="shp" id="eOn"></div><p>يتقسم على طليان الدفعات اللي تختارها بس. لو ما بقى فيها طليان، ينتقل على الموجودين.</p></div>
       <div class="stbox"><div class="h">متى يبدأ الحساب؟</div>
         <div class="seg" id="eStart"><button type="button" data-st="paid">من يوم الدفع</button><button type="button" data-st="lambs">مع دخول الطليان</button><button type="button" data-st="date">تاريخ أحدده</button></div>
         <input id="eStartD" type="date" hidden aria-label="تاريخ بداية الحساب"><p id="eStartN"></p></div>
@@ -420,6 +425,33 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
       <label for="sDate">تاريخ البيع</label><input id="sDate" type="date">
       <p class="hint" id="sHint"></p><button class="big" type="submit">سجّل البيع</button>
     </form>
+    <div class="f" id="fFeed" hidden>
+      <div class="seg ftabs" id="fdTabs"><button type="button" data-ft="buy" class="on">اشتريت علف</button><button type="button" data-ft="rat">كم تعطيهم باليوم</button><button type="button" data-ft="types">أنواع العلف</button></div>
+      <form id="fdBuy" novalidate>
+        <label for="fbType">النوع</label><select id="fbType"></select>
+        <div class="two"><div><label for="fbQty" id="fbQtyL">كم</label><input id="fbQty" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div><label for="fbPrice" id="fbPriceL">السعر للواحد</label><div class="money"><input id="fbPrice" type="number" min="0" inputmode="decimal"><span>ريال</span></div></div></div>
+        <p class="fo" id="fbOut"></p>
+        <label for="fbDate">التاريخ</label><input id="fbDate" type="date">
+        <p class="hint" id="fbHint"></p><button class="big" type="submit">أضف للمخزون</button>
+      </form>
+      <form id="fdRat" hidden novalidate>
+        <p class="note" style="margin:0 0 8px">الكمية تتكرر كل يوم تلقائي لين تغيّرها. تنحسب على كل الطليان اللي في الشبك.</p>
+        <div id="frList"></div>
+        <label for="frDate">من تاريخ</label><input id="frDate" type="date">
+        <p class="hint" id="frHint"></p><button class="big" type="submit">احفظ الكمية</button>
+      </form>
+      <form id="fdTypes" hidden novalidate>
+        <div id="ftList"></div>
+        <div class="fl" style="background:var(--field)"><div class="fh" id="ftHead">نوع جديد</div>
+          <label for="ftName">الاسم</label><input id="ftName" type="text" placeholder="مثلاً: شعير، برسيم، علف مركّز">
+          <div class="seg" id="ftUnit" style="grid-template-columns:1fr 1fr;margin-top:10px"><button type="button" data-u="bag" class="on">كيس</button><button type="button" data-u="bale">ربطة</button></div>
+          <div class="two"><div><label for="ftPrice" id="ftPriceL">سعر الكيس</label><div class="money"><input id="ftPrice" type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
+          <div id="ftBpbW"><label for="ftBpb">الكيس كم برميل؟</label><input id="ftBpb" type="number" min="0" step="0.25" inputmode="decimal" value="1"></div></div>
+        </div>
+        <p class="hint" id="ftHint"></p><button class="big" type="submit" id="ftGo">أضف النوع</button>
+      </form>
+    </div>
     <form class="f" id="fPay" hidden>
       <p id="payInfo" style="margin:0 0 4px;font-size:16px"></p>
       <label for="pAmt">كم دفع الحين؟</label><div class="money"><input id="pAmt" type="number" min="0" inputmode="decimal"><span>ريال</span></div>
@@ -456,10 +488,10 @@ const CATS={rent:{n:'إيجار الشبك',d:30,rec:true,c:'#f0b43c'},worker:{n
   util:{n:'كهرباء وموية',d:30,rec:true,c:'#a07cd6'},other:{n:'غيره',d:1,rec:false,c:'#9aa59e'}};
 const CK=Object.keys(CATS);
 const PART={buy:{n:'سعر الشراء',c:'#1f6e4c'},...CATS,dead:{n:'نصيبه من النافق',c:'#e5533d'}};
-const EMPTY=()=>({margin:'20',batches:[],sales:[],deaths:[],expenses:[]});
+const EMPTY=()=>({margin:'20',batches:[],sales:[],deaths:[],expenses:[],feedTypes:[],feedBuys:[],rations:[]});
 const uid=()=>Math.random().toString(36).slice(2,9);
 function normalize(x){x=x&&typeof x==='object'?x:EMPTY();
-  ['batches','sales','deaths','expenses'].forEach(k=>x[k]=Array.isArray(x[k])?x[k]:[]);if(x.margin===''||x.margin==null)x.margin='20';
+  ['batches','sales','deaths','expenses','feedTypes','feedBuys','rations'].forEach(k=>x[k]=Array.isArray(x[k])?x[k]:[]);if(x.margin===''||x.margin==null)x.margin='20';
   for(const e of x.expenses){if(e.mode)continue;
     if(e.cat==='feed'&&(e.rec||n(e.days)>1)){e.mode='open';if(!e.rec)e.until=ds(day(e.date)+n(e.days)-1);else delete e.until}
     else if(e.rec||n(e.days)>1){e.mode='span';if(e.rec)e.days=30;delete e.until}
@@ -510,7 +542,7 @@ $('aReset').addEventListener('click',async()=>{const h=$('aHint'),em=$('aEmail')
 $('logout').addEventListener('click',()=>{if(window.FBA)window.FBA.logout()});
 setTimeout(()=>{if(!window.FBA&&!UID){$('aLoad').textContent='ما قدر يتصل. تأكد من الإنترنت وحدّث الصفحة.'}},15000);
 const mk=s=>s.slice(0,7);
-const EDET=e=>(e.tb&&R.byId[e.batch]?'على '+(R.byId[e.batch].name||'دفعة')+' · ':'')+(e.unit?nf.format(e.qty)+' '+(e.unit==='bag'?'كيس':'ربطة')+' × '+nf.format(e.unitPrice)+' · '+rFrac(n(e.ration))+(e.unit==='bag'?'برميل':'ربطة')+' باليوم · ':'')+(e.s===Infinity?'ينتظر الطليان · ':e.waited?'بدأ مع الطليان '+fmtD(ds(e.s))+' · ':e.setD&&e.s!==e.d?'يبدأ '+fmtD(ds(e.s))+' · ':'')+EDET0(e);
+const EDET=e=>(e.bs?'على '+e.bs.map(id=>R.byId[id].name||'دفعة').join(' و')+' · ':'')+(e.unit?nf.format(e.qty)+' '+(e.unit==='bag'?'كيس':'ربطة')+' × '+nf.format(e.unitPrice)+' · '+rFrac(n(e.ration))+(e.unit==='bag'?'برميل':'ربطة')+' باليوم · ':'')+(e.s===Infinity?'ينتظر الطليان · ':e.waited?'بدأ مع الطليان '+fmtD(ds(e.s))+' · ':e.setD&&e.s!==e.d?'يبدأ '+fmtD(ds(e.s))+' · ':'')+EDET0(e);
 const EDET0=e=>e.mode==='span'?('يغطي '+(n(e.days)%30===0?nf.format(n(e.days)/30)+' شهر':nf.format(e.days)+' يوم')):e.mode==='open'?(e.s===Infinity?'يكفي '+nf.format(n(e.est)||30)+' يوم':e.until?'خلص '+fmtD(e.until)+' ('+nf.format(e.last-e.d+1)+' يوم)':e.auto?'خلص لما شريت الجديد ('+nf.format(e.last-e.d+1)+' يوم)':'شغّال، متوقع يكفي '+nf.format(n(e.est)||30)+' يوم'):'مرة وحدة';
 const PJ=[[0,'اليوم'],[7,'بعد أسبوع'],[14,'بعد أسبوعين'],[21,'بعد ٣ أسابيع'],[30,'بعد شهر'],[45,'بعد شهر ونص'],[60,'بعد شهرين']];
 const pdFor=k=>R.heads-k>0?R.baseF/(R.heads-k)+R.baseV/R.heads:0;
@@ -538,43 +570,56 @@ function compute(){
   const byId=Object.fromEntries(B.map(b=>[b.id,b]));
   const sales=S.sales.filter(s=>byId[s.batch]).map(s=>({...s,d:day(s.date),cost:null}));
   const deaths=S.deaths.filter(s=>byId[s.batch]).map(s=>({...s,d:day(s.date),cost:null}));
-  const E=S.expenses.map(e=>({...e,d:day(e.date)}));
+  const E=S.expenses.map(e=>({...e,d:day(e.date),bs:Array.isArray(e.batches)&&e.batches.filter(id=>byId[id]).length?e.batches.filter(id=>byId[id]):(e.batch&&byId[e.batch]?[e.batch]:null)}));
   const xs=[...sales,...deaths];
   const presAt=dd=>B.reduce((a,b)=>b.d<=dd?a+n(b.count)-xs.filter(x=>x.batch===b.id&&x.d<=dd).reduce((q,x)=>q+n(x.count),0):a,0);
   for(const e of E){e.s=e.d;const st=e.start||(e.mode==='open'?'lambs':'paid');
     if(st==='lambs'){if(presAt(e.d)<=0){const a=B.filter(b=>b.d>e.d).map(b=>b.d).sort((x,y)=>x-y)[0];e.s=a==null?Infinity:a;e.waited=true}}
     else if(/^\d{4}-\d{2}-\d{2}$/.test(st)){e.s=day(st);e.setD=true}
     if(e.mode==='span')e.last=e.s===Infinity?-Infinity:e.s+Math.max(1,n(e.days))-1;
-    else if(e.mode==='open'){const nx=null;
-      e.last=e.s===Infinity?-Infinity:e.until?day(e.until):(nx!=null?Math.max(e.s,nx-1):Math.max(e.s+Math.max(1,n(e.est)||30)-1,end));e.auto=!e.until&&nx!=null;e.active=!e.until&&nx==null}
+    else if(e.mode==='open'){e.last=e.s===Infinity?-Infinity:e.until?day(e.until):Math.max(e.s+Math.max(1,n(e.est)||30)-1,end);e.active=!e.until}
     else e.last=e.s===Infinity?-Infinity:e.s;
-    if(e.mode==='day'&&e.batch&&byId[e.batch]){const b=byId[e.batch];e.tb=true;e.s=Math.max(e.s===Infinity?b.d:e.s,b.d);e.last=e.s}}
+    if(e.mode==='day'&&e.bs){const a=Math.min(...e.bs.map(id=>byId[id].d));e.s=Math.max(e.s===Infinity?a:e.s,a);e.last=e.s;e.tb=true}}
+  // feed stock
+  const FT={};for(const t of (S.feedTypes||[]))FT[t.id]={...t,q:0,v:0,short:null,used:0,cost:0,lastPrice:0,bought:0};
+  const meas=(t,f)=>t.unit==='bag'?Math.max(0.01,n(f&&f.bpb)||n(t.bpb)||1):1;
+  const FBY=(S.feedBuys||[]).filter(f=>FT[f.type]).map(f=>({...f,d:day(f.date)}));
+  const RAT=(S.rations||[]).filter(r=>FT[r.type]).map(r=>({...r,d:day(r.date)})).sort((a,b)=>a.d-b.d||(a.id<b.id?-1:1));
+  const ratAt=(tid,d)=>{let v=0;for(const r of RAT)if(r.type===tid&&r.d<=d)v=n(r.amt);return v};
   const lossM={},HD={};let rateCat={},lambDays=0,feedAlloc=0;
-  const starts=[...B.map(b=>b.d),...E.map(e=>e.d)];
+  const starts=[...B.map(b=>b.d),...E.map(e=>e.d),...FBY.map(f=>f.d)];
   const start=starts.length?Math.min(...starts):end;
   for(let d=start;d<=end;d++){
     const mo=mk(ds(d));
     for(const b of B)if(b.d===d){b.pres+=n(b.count);b.in=true}
     for(const s of sales)if(s.d===d){const b=byId[s.batch];s.cost=b.unit;b.pres-=n(s.count);b.sold+=n(s.count);b.rev+=n(s.count)*n(s.price);b.cogs+=n(s.count)*b.unit}
-    for(const e of E)if(e.tb&&e.s===d){const b=byId[e.batch];if(b.pres>0){const add=n(e.amount)/b.pres;b.unit+=add;b.cats[e.cat]=(b.cats[e.cat]||0)+add}else lossM[mo]=(lossM[mo]||0)+n(e.amount)}
     for(const x of deaths)if(x.d===d){const b=byId[x.batch];x.cost=b.unit;const c=n(x.count);b.pres-=c;b.dead+=c;
       if(b.pres>0){const add=c*b.unit/b.pres;b.unit+=add;b.cats.dead=(b.cats.dead||0)+add}else{lossM[mo]=(lossM[mo]||0)+c*b.unit;b.dloss+=c*b.unit}}
-    rateCat={};let rate=0;
-    for(const e of E){let v=0;if(!e.tb&&d>=e.s&&d<=e.last)v=n(e.amount)/(e.last-e.s+1);
-      if(v){rateCat[e.cat]=(rateCat[e.cat]||0)+v;rate+=v}}
+    for(const f of FBY)if(f.d===d){const t=FT[f.type],mq=n(f.qty)*meas(t,f);t.q+=mq;t.v+=n(f.qty)*n(f.price);t.bought+=mq;if(mq)t.lastPrice=n(f.qty)*n(f.price)/mq}
     let tot=0;for(const b of B)if(b.pres>0)tot+=b.pres;HD[d]=tot;
-    if(tot>0){lambDays+=tot;feedAlloc+=rateCat.feed||0;for(const b of B)if(b.pres>0){b.ld=(b.ld||0)+b.pres;b.feedT=(b.feedT||0)+(rateCat.feed||0)/tot*b.pres;b.lastD=d;for(const k in rateCat)b.cats[k]=(b.cats[k]||0)+rateCat[k]/tot;b.unit+=rate/tot;b.hist.push([d,b.unit])}}
-    else if(rate>0)lossM[mo]=(lossM[mo]||0)+rate;
+    const items=[];
+    if(tot>0)for(const id in FT){const t=FT[id],r=ratAt(id,d);if(r>0){const c=Math.min(r,t.q);if(c>1e-9){const cost=c*(t.v/t.q);t.q-=c;t.v-=cost;t.used+=c;t.cost+=cost;items.push({cat:'feed',v:cost,bs:null})}if(c<r-1e-9&&t.short==null)t.short=d}}
+    for(const e of E)if(d>=e.s&&d<=e.last)items.push({cat:e.cat,v:n(e.amount)/(e.last-e.s+1),bs:e.bs});
+    rateCat={};let rate=0;for(const it of items){rateCat[it.cat]=(rateCat[it.cat]||0)+it.v;rate+=it.v}
+    const pres=B.filter(b=>b.pres>0);
+    for(const it of items){let T=it.bs?pres.filter(b=>it.bs.includes(b.id)):[];if(!T.length)T=pres;const sT=T.reduce((a,b)=>a+b.pres,0);
+      if(!sT){lossM[mo]=(lossM[mo]||0)+it.v;continue}
+      const ph=it.v/sT;for(const b of T){b.unit+=ph;b.cats[it.cat]=(b.cats[it.cat]||0)+ph;if(it.cat==='feed')b.feedT=(b.feedT||0)+ph*b.pres}}
+    if(tot>0){lambDays+=tot;feedAlloc+=rateCat.feed||0;for(const b of pres){b.ld=(b.ld||0)+b.pres;b.lastD=d;b.hist.push([d,b.unit])}}
   }
   for(const b of B)b.prof=b.rev-b.cogs-b.dloss;
   let heads=0;for(const b of B){
     b.remAll=n(b.count)-S.sales.filter(s=>s.batch===b.id).reduce((a,s)=>a+n(s.count),0)-S.deaths.filter(s=>s.batch===b.id).reduce((a,s)=>a+n(s.count),0);
     b.rem=b.in?Math.max(0,b.pres):0;heads+=b.rem;b.sug=b.unit*(1+m);b.days=b.in?end-b.d+1:0}
   const rate=Object.values(rateCat).reduce((a,v)=>a+v,0);
+  // feed status now
+  let feedNow=0;const FS=Object.values(FT).map(t=>{const r=ratAt(t.id,end),avg=t.q>1e-9?t.v/t.q:t.lastPrice,dl=r>0?t.q/r:Infinity;feedNow+=r>0&&(t.q>1e-9||t.lastPrice)?r*avg:0;
+    return {...t,r,avg,daysLeft:dl,dayCost:r*avg,mu:t.unit==='bag'?'برميل':'ربطة'}});
   // monthly
   const M={};const g=k=>M[k]=M[k]||{buyN:0,buy:0,exp:0,soldN:0,rev:0,deadN:0,prof:0};
   for(const b of B)if(b.d<=end){const r=g(mk(b.date));r.buyN+=n(b.count);r.buy+=n(b.count)*n(b.price)}
   const byCat={};for(const e of E){if(e.d>end)continue;g(mk(e.date)).exp+=n(e.amount);byCat[e.cat]=(byCat[e.cat]||0)+n(e.amount)}
+  for(const f of FBY){if(f.d>end)continue;const a=n(f.qty)*n(f.price);g(mk(f.date)).exp+=a;byCat.feed=(byCat.feed||0)+a}
   for(const s of sales)if(s.cost!=null){const r=g(mk(s.date));r.soldN+=n(s.count);r.rev+=n(s.count)*n(s.price);r.prof+=(n(s.price)-s.cost)*n(s.count)}
   for(const x of deaths)if(x.cost!=null)g(mk(x.date)).deadN+=n(x.count);
   for(const k in lossM)g(k).prof-=lossM[k];
@@ -582,12 +627,12 @@ function compute(){
   const inv=B.reduce((a,b)=>a+b.rem*b.unit,0);
   const lossTot=Object.values(lossM).reduce((a,v)=>a+v,0);
   const act=E.filter(e=>e.mode!=='day'&&end>=e.s&&end<=e.last),pr=e=>n(e.amount)/(e.last-e.s+1);
-  const baseV=act.filter(e=>e.cat==='feed').reduce((a,e)=>a+pr(e),0),baseF=act.filter(e=>e.cat!=='feed').reduce((a,e)=>a+pr(e),0),base=baseV+baseF;
+  const baseV=act.filter(e=>e.cat==='feed').reduce((a,e)=>a+pr(e),0)+feedNow,baseF=act.filter(e=>e.cat!=='feed').reduce((a,e)=>a+pr(e),0),base=baseV+baseF;
   const debts=sales.map(s=>({...s,total:n(s.count)*n(s.price),paidN:s.paid==null?n(s.count)*n(s.price):n(s.paid)})).filter(s=>s.total-s.paidN>0.5);
   const owed=debts.reduce((a,s)=>a+s.total-s.paidN,0);
   const fixedM=E.filter(e=>e.mode==='span'&&e.cat!=='feed').sort((a,b)=>b.d-a.d).reduce((a,e)=>{if(!a.seen[e.cat]){a.seen[e.cat]=1;a.v+=n(e.amount)/Math.max(1,n(e.days))*30}return a},{v:0,seen:{}}).v;
-  const baseCat={};for(const e of act)baseCat[e.cat]=(baseCat[e.cat]||0)+pr(e);
-  R={baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
+  const baseCat={};for(const e of act)baseCat[e.cat]=(baseCat[e.cat]||0)+pr(e);if(feedNow)baseCat.feed=(baseCat.feed||0)+feedNow;
+  R={FS,FBY,RAT,feedNow,ratAt,baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
 }
 
 
@@ -617,6 +662,12 @@ function render(){if(document.activeElement!==$('safety'))$('safety').value=S.sa
      return `<div class="fi"><div><span>${f.unit?nf.format(f.qty)+' '+(f.unit==='bag'?'كيس':'ربطة')+' · '+rFrac(n(f.ration))+(f.unit==='bag'?'برميل':'ربطة')+' باليوم':'شريته '+fmtD(f.date)+' بـ '+nf.format(f.amount)}</span>
        <small>${nf.format(n(f.amount)/est)} ريال باليوم · صار له ${nf.format(used)} يوم${left>0?'، باقي تقريباً '+nf.format(left)+' يوم':'، المفروض خلص'}${f.waited?' · بدأ مع الطليان':''}</small></div>
        <button type="button" data-fdone="${esc(f.id)}">خلص</button></div>`}).join('')}</div>`}
+  {const L=R.FS.filter(t=>t.bought>0||t.r>0);$('tStock').hidden=!L.length&&!S.feedTypes.length;
+   $('tStock').innerHTML=`<div class="sh2"><b>العلف</b><span>${R.feedNow?'الصرف اليوم '+nf.format(R.feedNow)+' ريال'+(R.heads?' ('+nf2.format(R.feedNow/R.heads)+' للطلي)':''):''}</span></div>`+
+   (L.length?L.map(t=>{const out=t.q<=1e-9,low=!out&&t.r>0&&t.daysLeft<3;
+     return `<div class="si${out?' out':low?' low':''}"><b>${esc(t.name||'علف')}</b><span class="q">${out?'خلص':'باقي '+nf1.format(t.q)+' '+t.mu}</span>
+     <small>${t.r?rFrac(t.r)+t.mu+' باليوم = '+nf.format(t.dayCost)+' ريال':'ما تعطيهم منه'}${t.r&&!out?' · يكفي '+nf1.format(t.daysLeft)+' يوم ('+fmtD(ds(R.end+Math.floor(t.daysLeft)))+')':''}${out&&t.r?' · سجّل شراء جديد':''}${t.short!=null?' · خلص يوم '+fmtD(ds(t.short))+(R.heads?'':''):''}</small></div>`}).join(''):'<p class="note" style="margin:8px 0 0">سجّل أول شراء علف.</p>')+
+   `<div class="btns2"><button type="button" data-fopen="buy">اشتريت علف</button><button type="button" data-fopen="rat">غيّر الكمية</button></div>`}
   $('tOwedN').textContent=nf.format(R.owed);
   const w=$('tWarn');w.hidden=!(R.lossTot>0);if(R.lossTot>0)w.textContent='انتبه: '+nf.format(R.lossTot)+' ريال راحت خسارة (مصاريف والشبك فاضي، أو نافق ما بقى من دفعته أحد).';
 
@@ -663,13 +714,15 @@ function render(){if(document.activeElement!==$('safety'))$('safety').value=S.sa
     ${r.soldN?`<li>بعت<b>${nf.format(r.soldN)} طلي، ${nf.format(r.rev)}</b></li>`:''}${r.deadN?`<li>نافق<b>${nf.format(r.deadN)}</b></li>`:''}</ul></div>`}).join(''):'<p class="note">ما فيه حركة للحين.</p>';
 
   const L=[
+    ...S.feedBuys.map(f=>{const t=S.feedTypes.find(x=>x.id===f.type)||{};return{date:f.date,t:'شراء علف: '+esc(t.name||''),c:'#6a9a2e',k:'fb',id:f.id,det:nf.format(f.qty)+' '+(t.unit==='bag'?'كيس':'ربطة')+' × '+nf.format(f.price)+(t.unit==='bag'?' · '+nf1.format(n(f.qty)*(n(f.bpb)||1))+' برميل':''),a:nf.format(n(f.qty)*n(f.price))}}),
+    ...S.rations.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{date:x.date,t:'كمية العلف: '+esc(t.name||''),c:'#a5c97a',k:'fr',id:x.id,det:n(x.amt)?rFrac(n(x.amt))+muOf(t)+' باليوم من هاليوم':'وقف من هاليوم',a:'',noEdit:true}}),
     ...S.batches.map(b=>({date:b.date,t:'شراء دفعة',c:'#0d7468',k:'b',id:b.id,det:`${esc(b.name||'دفعة')}: ${nf.format(b.count)} طلي × ${nf.format(b.price)}${n(b.weight)?' · '+nf1.format(b.weight)+' كيلو':''}`,a:nf.format(n(b.count)*n(b.price))})),
     ...R.sales.map(s=>{const b=R.byId[s.batch];const p=s.cost==null?null:(n(s.price)-s.cost)*n(s.count);
       return{date:s.date,t:'بيع',c:'#4a90c2',k:'s',id:s.id,det:`${esc(b.name||'دفعة')}: ${nf.format(s.count)} طلي × ${nf.format(s.price)}${s.buyer?' · '+esc(s.buyer):''}${s.paid!=null&&n(s.paid)<n(s.count)*n(s.price)?' · باقي عليه '+nf.format(n(s.count)*n(s.price)-n(s.paid)):''}`,a:p==null?nf.format(n(s.count)*n(s.price)):`<span class="${p>=0?'g':'r'}">${p>=0?'ربح ':'خسارة '}${nf.format(Math.abs(p))}</span>`}}),
     ...R.deaths.map(x=>{const b=R.byId[x.batch];return{date:x.date,t:'نافق',c:'#e5533d',k:'d',id:x.id,det:`${esc(b.name||'دفعة')}: ${nf.format(x.count)} طلي`,a:x.cost==null?'':`<span class="r">${nf.format(x.cost*n(x.count))}</span>`}}),
     ...R.E.map(e=>({date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:EDET(e),a:nf.format(n(e.amount))}))
   ].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  $('log').innerHTML=L.length?L.map(x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns"><button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button><button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`).join(''):'<li class="note">ما فيه شي مسجل. اضغط + تحت.</li>';
+  $('log').innerHTML=L.length?L.map(x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns">${x.noEdit?'':`<button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button>`}<button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`).join(''):'<li class="note">ما فيه شي مسجل. اضغط + تحت.</li>';
 
   $('chartWrap').hidden=!B.some(b=>b.hist.length);
   saleHint();deadHint();draw();
@@ -719,6 +772,7 @@ document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[d
 $('p_clear').addEventListener('click',()=>{PK.forEach(k=>$('p_'+k).value='');S.plan={};save();$('p_useH').textContent='';renderPlan()});
 $('p_use').addEventListener('click',()=>{const h=$('p_useH');let f=0,x=0,c=0;
   for(const e of S.expenses){c++;if(e.cat==='feed')f+=n(e.amount);else x+=n(e.amount)}
+  for(const b of S.feedBuys){c++;f+=n(b.qty)*n(b.price)}
   if(!c){h.className='hint err';h.textContent='ما فيه مصاريف مسجلة.';return}
   $('p_feed').value=Math.round(f);$('p_exp').value=Math.round(x);
   const last=S.batches[S.batches.length-1];if(last){if(!$('p_n').value)$('p_n').value=last.count;if(!$('p_price').value)$('p_price').value=last.price}
@@ -756,14 +810,14 @@ const ro=new ResizeObserver(draw);ro.observe($('figW'));
 function show(v){for(const id of ['vHome','vRep','vPlan','vLog'])$(id).hidden=id!==v;
   document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);draw()}
 document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
-const TITLES={fBatch:'دفعة جديدة',fExp:'المصاريف',fSale:'بيع',fDead:'نافق',fPay:'تسديد'};
+const TITLES={fFeed:'العلف',fBatch:'دفعة جديدة',fExp:'المصاريف',fSale:'بيع',fDead:'نافق',fPay:'تسديد'};
 function bTot(){const c=n($('bCount').value),p=n($('bPrice').value),f=n($('bFeed').value),h=$('bHint');if(EDIT||!(c&&p)){if(!EDIT)h.textContent='';return}h.className='hint';h.textContent='المجموع: الطليان '+nf.format(c*p)+(f?' + العلف '+nf.format(f)+' = '+nf.format(c*p+f):'')+' ريال'}
 ['bCount','bPrice','bFeed'].forEach(k=>$(k).addEventListener('input',bTot));
 const BTN={fBatch:'أضف الدفعة',fExp:'احفظ المصاريف',fSale:'سجّل البيع',fDead:'سجّل النافق'};
-const FORMS=['fBatch','fExp','fSale','fDead','fPay'];
+const FORMS=['fBatch','fExp','fSale','fDead','fPay','fFeed'];
 let fromPick=true;
 const DW={};
-for(const id of ['bDate','eDate','sDate','dDate']){const inp=$(id),lab=document.querySelector(`label[for=${id}]`);
+for(const id of ['bDate','eDate','sDate','dDate','fbDate','frDate']){const inp=$(id),lab=document.querySelector(`label[for=${id}]`);
   const wrap=inp.parentElement.tagName==='DIV'&&inp.parentElement.parentElement.classList.contains('two')?[inp.parentElement]:[lab,inp];
   const line=document.createElement('div');line.className='dauto';line.innerHTML='<span></span><button type="button">تاريخ ثاني</button>';
   const form=inp.closest('form');form.insertBefore(line,form.querySelector('.hint'));
@@ -772,12 +826,13 @@ for(const id of ['bDate','eDate','sDate','dDate']){const inp=$(id),lab=document.
 function resetDates(){for(const id in DW){$(id).value=TODAY;DW[id].wrap.forEach(x=>x.hidden=true);DW[id].line.hidden=false;
   DW[id].line.querySelector('span').textContent='التاريخ: '+(TODAY===REAL?'اليوم، ':'')+fmtD(TODAY)}}
 function showDate(id,v){$(id).value=v;DW[id].wrap.forEach(x=>x.hidden=false);DW[id].line.hidden=true}
-function openSheet(f,batch){$('toast').classList.remove('on');$('bFeedBox').hidden=false;EDIT=null;for(const k in BTN)$(k).querySelector('.big').textContent=BTN[k];CK.forEach(k=>$('r_'+k).hidden=false);$('ov').classList.add('on');document.body.style.overflow='hidden';
+function openSheet(f,batch){$('toast').classList.remove('on');$('bFeedBox').hidden=true;EDIT=null;for(const k in BTN)$(k).querySelector('.big').textContent=BTN[k];CK.forEach(k=>$('r_'+k).hidden=false);$('ov').classList.add('on');document.body.style.overflow='hidden';
   resetDates();
   if(!f){fromPick=true;$('pick').hidden=false;FORMS.forEach(k=>$(k).hidden=true);$('shT').textContent='وش تبي تسجّل؟';$('shBack').hidden=true;return}
   $('pick').hidden=true;FORMS.forEach(k=>$(k).hidden=k!==f);$('shT').textContent=TITLES[f];$('shBack').hidden=!fromPick;
   if(batch){$(f==='fSale'?'sBatch':'dBatch').value=batch}
   if(f==='fExp')resetExp();
+  if(f==='fFeed')feedOpen(batch||((S.feedTypes||[]).length?'buy':'types'));
   saleHint();deadHint();
   const first=f==='fExp'?null:$(f).querySelector('input[type=number]');if(first)setTimeout(()=>first.focus(),50)}
 function closeSheet(){$('ov').classList.remove('on');document.body.style.overflow='';['bHint','eHint','sHint','dHint'].forEach(k=>$(k).textContent='')}
@@ -792,6 +847,7 @@ const snap=()=>JSON.parse(JSON.stringify(S));
 function jump(d){if(d>TODAY){TODAY=d;$('vDate').value=d}}
 $('undo').addEventListener('click',()=>{if(last){S=last;last=null;save();$('margin').value=S.margin;render()}$('toast').classList.remove('on')});
 function openEdit(k,id){fromPick=false;
+  if(k==='fb'){const f=S.feedBuys.find(x=>x.id===id);if(!f)return;openSheet('fFeed','buy');FBE=f.id;$('fbType').value=f.type;fbType();$('fbQty').value=f.qty;$('fbPrice').value=f.price;fbCalc();showDate('fbDate',f.date);$('fdBuy').querySelector('.big').textContent='احفظ التعديل';$('shT').textContent='تعديل شراء العلف';return}
   if(k==='b'){const b=S.batches.find(x=>x.id===id);if(!b)return;openSheet('fBatch');$('bFeedBox').hidden=true;$('bName').value=b.name||'';$('bCount').value=b.count;$('bPrice').value=b.price;$('bWeight').value=b.weight||'';showDate('bDate',b.date);$('shT').textContent='تعديل الدفعة'}
   if(k==='s'){const x=S.sales.find(y=>y.id===id);if(!x)return;openSheet('fSale');
     const sel=$('sBatch');if(![...sel.options].some(o=>o.value===x.batch)){const o=document.createElement('option');o.value=x.batch;o.textContent=(S.batches.find(b=>b.id===x.batch)||{}).name||'دفعة';sel.appendChild(o)}
@@ -799,10 +855,10 @@ function openEdit(k,id){fromPick=false;
   if(k==='d'){const x=S.deaths.find(y=>y.id===id);if(!x)return;openSheet('fDead');
     const sel=$('dBatch');if(![...sel.options].some(o=>o.value===x.batch)){const o=document.createElement('option');o.value=x.batch;o.textContent=(S.batches.find(b=>b.id===x.batch)||{}).name||'دفعة';sel.appendChild(o)}
     sel.value=x.batch;$('dCount').value=x.count;showDate('dDate',x.date);$('shT').textContent='تعديل النافق'}
-  if(k==='e'){const x=S.expenses.find(y=>y.id===id);if(!x)return;openSheet('fExp');CK.forEach(c=>$('r_'+c).hidden=c!==x.cat||(c==='feed'&&!!x.unit));
-    $('r_feed2').hidden=!x.unit;$('onBox').hidden=x.mode!=='day';if(x.mode==='day')$('eOn').value=x.batch||'';
-    if(x.unit){const px=x.unit==='bag'?'fb':'fr';$('fl_bag').hidden=px!=='fb';$('fl_bale').hidden=px!=='fr';$(px+'_q').value=x.qty;$(px+'_p').value=x.unitPrice;$(px+'_r').value=x.ration;if(px==='fb')$('fb_b').value=x.bpb||1;fShow()}
-    if(!x.unit)$('a_'+x.cat).value=x.amount;if(EX[x.cat]&&!x.unit)$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));if(x.cat==='other')$('nt_other').value=x.note||'';{const st=x.start||(x.mode==='open'?'lambs':'paid');if(/^\d{4}-/.test(st)){$('eStartD').value=st;setSt('date')}else setSt(st)}eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
+  if(k==='e'){const x=S.expenses.find(y=>y.id===id);if(!x)return;openSheet('fExp');CK.forEach(c=>$('r_'+c).hidden=c!==x.cat);
+    $('a_'+x.cat).value=x.amount;if(EX[x.cat])$('x_'+x.cat).value=x.cat==='feed'?(x.est||30):Math.max(1,Math.round(n(x.days)/30));if(x.cat==='other')$('nt_other').value=x.note||'';
+    setOn(Array.isArray(x.batches)&&x.batches.length?x.batches:(x.batch?[x.batch]:null));
+    {const st=x.start||(x.mode==='open'?'lambs':'paid');if(/^\d{4}-/.test(st)){$('eStartD').value=st;setSt('date')}else setSt(st)}eTot();showDate('eDate',x.date);$('shT').textContent='تعديل المصروف'}
   EDIT={k,id};const f={b:'fBatch',s:'fSale',d:'fDead',e:'fExp'}[k];$(f).querySelector('.big').textContent='احفظ التعديل';saleHint();deadHint()}
 function done(msg){closeSheet();render();toast(msg,null)}
 
@@ -816,42 +872,72 @@ $('eRows').innerHTML=CK.map(k=>{const x=EX[k];return `<div class="erow" id="r_${
   <div class="eg${x?'':' one'}"><div class="money"><input id="a_${k}" type="number" min="0" inputmode="decimal" placeholder="المبلغ" aria-label="مبلغ ${CATS[k].n}"><span>ريال</span></div>
   ${x?`<label class="ex">${x[1]}<input id="x_${k}" type="number" min="1" step="1" inputmode="numeric" value="${x[2]}" aria-label="${x[1]}"></label>`:''}</div>
   ${k==='other'?`<input id="nt_other" type="text" class="ntin" placeholder="وش هي؟ مثلاً: صيانة، نقل، ملح" aria-label="وش هو المصروف">`:''}</div>`}).join('');
-const FB=[['fb','bag','كيس','برميل'],['fr','bale','ربطة','ربطة']];
 const rFrac=v=>v===1?'':v===0.5?'نص ':v===0.25?'ربع ':nf2.format(v)+' ';
-function fCalc(px){const q=n($(px+'_q').value),p=n($(px+'_p').value),b=px==='fb'?(n($('fb_b').value)||1):1,rr=n($(px+'_r').value);
-  if(!(q>0&&p>0))return null;const amt=q*p,tot=q*b,days=rr>0?tot/rr:0;return{q,p,b,rr,amt,tot,days,daily:days?amt/days:0}}
-function fShow(){for(const [px,,un,ru] of FB){const c=fCalc(px),o=$(px+'_o');
-  document.querySelectorAll(`.rat[data-for="${px}_r"] button`).forEach(x=>x.classList.toggle('on',n(x.dataset.r)===n($(px+'_r').value)));
-  if(!c){o.textContent='';o.className='fo';continue}
-  if(!c.rr){o.className='fo err';o.textContent='المجموع '+nf.format(c.amt)+' ريال. اختر كم تعطيهم باليوم عشان نحسب كم يكفي.';continue}
-  const h=R&&R.heads;o.className='fo';o.innerHTML=`المجموع <b>${nf.format(c.amt)}</b> ريال${px==='fb'?' ('+nf1.format(c.tot)+' برميل)':''} · يكفي <b>${nf1.format(c.days)} يوم</b> · العلف باليوم <b>${nf.format(c.daily)}</b> ريال${h?' ('+nf2.format(c.daily/h)+' للطلي)':''}`}}
-document.querySelectorAll('.rat').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;$(el.dataset.for).value=b.dataset.r;fShow();eTot()}));
-['fb_q','fb_p','fb_b','fb_r','fr_q','fr_p','fr_r'].forEach(k=>$(k).addEventListener('input',()=>{fShow();eTot()}));
+// ---------- feed sheet ----------
+const FTAB=['buy','rat','types'];let FTE=null,FBE=null,ftU='bag';
+const tName=t=>t?(t.name||'علف')+' ('+(t.unit==='bag'?'كيس':'ربطة')+')':'';
+const muOf=t=>t&&t.unit==='bag'?'برميل':'ربطة';
+function fdTab(k){FTAB.forEach(x=>{$({buy:'fdBuy',rat:'fdRat',types:'fdTypes'}[x]).hidden=x!==k});document.querySelectorAll('#fdTabs button').forEach(b=>b.classList.toggle('on',b.dataset.ft===k));
+  if(k==='buy')fbFill();if(k==='rat')frFill();if(k==='types')ftFill()}
+$('fdTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;if(b.dataset.ft!=='types'&&!S.feedTypes.length){fdTab('types');$('ftHint').className='hint err';$('ftHint').textContent='أضف نوع علف أول.';return}fdTab(b.dataset.ft)});
+function feedOpen(tab){FBE=null;FTE=null;$('fdBuy').querySelector('.big').textContent='أضف للمخزون';fdTab(S.feedTypes.length?tab:'types')}
+function fbFill(){const cur=$('fbType').value;$('fbType').innerHTML=S.feedTypes.map(t=>`<option value="${esc(t.id)}">${esc(tName(t))}</option>`).join('');
+  if(S.feedTypes.some(t=>t.id===cur))$('fbType').value=cur;if(!FBE){$('fbQty').value='';fbType()}fbCalc();$('fbHint').textContent=''}
+function fbType(){const t=S.feedTypes.find(x=>x.id===$('fbType').value);if(!t)return;$('fbPrice').value=t.price||'';$('fbQtyL').textContent=t.unit==='bag'?'كم كيس':'كم ربطة';$('fbPriceL').textContent=t.unit==='bag'?'سعر الكيس':'سعر الربطة';fbCalc()}
+function fbCalc(){const t=S.feedTypes.find(x=>x.id===$('fbType').value),q=n($('fbQty').value),p=n($('fbPrice').value),o=$('fbOut');if(!t||!q){o.textContent='';return}
+  const mq=q*(t.unit==='bag'?(n(t.bpb)||1):1),fs=R.FS.find(x=>x.id===t.id),r=fs?fs.r:0,left=(fs?fs.q:0)+mq;
+  o.className='fo';o.innerHTML=`المجموع <b>${nf.format(q*p)}</b> ريال${t.unit==='bag'?' = '+nf1.format(mq)+' برميل (البرميل بـ '+nf2.format(p/(n(t.bpb)||1))+')':''}<br>المخزون بيصير <b>${nf1.format(left)} ${muOf(t)}</b>${r?` · يكفي <b>${nf1.format(left/r)} يوم</b> على ${rFrac(r)}${muOf(t)} باليوم`:' · حدد كم تعطيهم باليوم من «كم تعطيهم باليوم»'}`}
+$('fbType').addEventListener('change',fbType);['fbQty','fbPrice'].forEach(k=>$(k).addEventListener('input',fbCalc));
+$('fdBuy').addEventListener('submit',e=>{e.preventDefault();const h=$('fbHint'),t=S.feedTypes.find(x=>x.id===$('fbType').value),q=n($('fbQty').value),p=n($('fbPrice').value),d=$('fbDate').value;h.className='hint err';
+  if(!t){h.textContent='اختر النوع.';return}if(!(q>0)){h.textContent='اكتب الكمية.';return}if(!(p>0)){h.textContent='اكتب السعر.';return}if(!d){h.textContent='اختر التاريخ.';return}
+  const rec={type:t.id,date:d,qty:q,price:p,bpb:t.unit==='bag'?(n(t.bpb)||1):undefined};
+  if(FBE){Object.assign(S.feedBuys.find(x=>x.id===FBE),rec)}else S.feedBuys.push({id:uid(),...rec});
+  if(p!==n(t.price))t.price=p;save();jump(d);const ed=!!FBE;FBE=null;done(ed?'عدّلت شراء العلف':'أضفت '+nf.format(q)+' '+(t.unit==='bag'?'كيس':'ربطة')+' '+(t.name||'')+' للمخزون')});
+function frFill(){const L=R.FS;$('frList').innerHTML=L.map(t=>{const u=muOf(t);return `<div class="rrow"><div class="h"><span>${esc(t.name||'علف')}</span><small>الحين: ${t.r?rFrac(t.r)+u+' باليوم':'ما تعطيهم'}</small></div>
+    <div class="rat" data-for="rv_${esc(t.id)}"><button type="button" data-r="1">${u}</button><button type="button" data-r="0.5">نص</button><button type="button" data-r="0.25">ربع</button><button type="button" data-r="0">وقف</button><input id="rv_${esc(t.id)}" data-tid="${esc(t.id)}" type="number" min="0" step="0.05" inputmode="decimal" value="${t.r||''}" placeholder="${u}"></div>
+    <p class="fo" id="ro_${esc(t.id)}"></p></div>`}).join('');frCalc();$('frHint').textContent=''}
+function frCalc(){for(const t of R.FS){const el=$('rv_'+t.id);if(!el)continue;const r=n(el.value),o=$('ro_'+t.id);
+  document.querySelectorAll(`.rat[data-for="rv_${t.id}"] button`).forEach(x=>x.classList.toggle('on',el.value!==''&&n(x.dataset.r)===r));
+  o.innerHTML=r>0?`صرف اليوم <b>${nf.format(r*t.avg)}</b> ريال${R.heads?' ('+nf2.format(r*t.avg/R.heads)+' للطلي)':''} · المخزون ${nf1.format(t.q)} ${muOf(t)} يكفي <b>${nf1.format(t.q/r)} يوم</b>`:'ما ينحسب منه شي'}}
+$('frList').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const w=b.closest('.rat');$(w.dataset.for).value=b.dataset.r;frCalc()});
+$('frList').addEventListener('input',frCalc);
+$('fdRat').addEventListener('submit',e=>{e.preventDefault();const d=$('frDate').value,h=$('frHint');if(!d){h.className='hint err';h.textContent='اختر التاريخ.';return}let c=0;
+  for(const t of R.FS){const el=$('rv_'+t.id);if(!el)continue;const v=n(el.value);if(Math.abs(v-R.ratAt(t.id,day(d)))<1e-9)continue;
+    S.rations=S.rations.filter(x=>!(x.type===t.id&&x.date===d));S.rations.push({id:uid(),type:t.id,date:d,amt:v});c++}
+  if(!c){h.className='hint err';h.textContent='ما غيّرت شي.';return}save();jump(d);done('حفظت الكمية اليومية من '+fmtD(d))});
+function ftUnit(u){ftU=u;document.querySelectorAll('#ftUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));$('ftBpbW').hidden=u!=='bag';$('ftPriceL').textContent=u==='bag'?'سعر الكيس':'سعر الربطة'}
+$('ftUnit').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)ftUnit(b.dataset.u)});
+function ftFill(){$('ftList').innerHTML=S.feedTypes.map(t=>`<div class="tyl"><div><b>${esc(tName(t))}</b><small>${nf.format(n(t.price))} ريال${t.unit==='bag'?' · الكيس '+nf1.format(n(t.bpb)||1)+' برميل':''}</small></div><div class="bt"><button type="button" data-fte="${esc(t.id)}">تعديل</button><button type="button" data-ftd="${esc(t.id)}">حذف</button></div></div>`).join('')||'<p class="note">ما فيه أنواع. أضف أول نوع تحت.</p>';
+  if(!FTE){$('ftName').value='';$('ftPrice').value='';$('ftBpb').value=1;ftUnit('bag');$('ftHead').textContent='نوع جديد';$('ftGo').textContent='أضف النوع'}}
+$('ftList').addEventListener('click',e=>{const ed=e.target.closest('[data-fte]'),dl=e.target.closest('[data-ftd]'),h=$('ftHint');
+  if(ed){const t=S.feedTypes.find(x=>x.id===ed.dataset.fte);FTE=t.id;$('ftName').value=t.name||'';$('ftPrice').value=t.price||'';$('ftBpb').value=t.bpb||1;ftUnit(t.unit);$('ftHead').textContent='تعديل: '+(t.name||'');$('ftGo').textContent='احفظ التعديل';$('ftName').focus()}
+  if(dl){const id=dl.dataset.ftd;if(S.feedBuys.some(f=>f.type===id)){h.className='hint err';h.textContent='هالنوع له مشتريات مسجلة، احذفها من السجل أول.';return}
+    const prev=snap();S.feedTypes=S.feedTypes.filter(t=>t.id!==id);S.rations=S.rations.filter(r=>r.type!==id);save();render();ftFill();toast('حذفت النوع',prev)}});
+$('fdTypes').addEventListener('submit',e=>{e.preventDefault();const h=$('ftHint'),nm=$('ftName').value.trim(),p=n($('ftPrice').value),b=n($('ftBpb').value)||1;h.className='hint err';
+  if(!nm){h.textContent='اكتب اسم النوع.';return}if(!(p>0)){h.textContent='اكتب السعر.';return}
+  if(FTE){Object.assign(S.feedTypes.find(t=>t.id===FTE),{name:nm,unit:ftU,price:p,bpb:ftU==='bag'?b:undefined});FTE=null;h.className='hint g';h.textContent='عدّلت النوع.'}
+  else{S.feedTypes.push({id:uid(),name:nm,unit:ftU,price:p,bpb:ftU==='bag'?b:undefined});h.className='hint g';h.textContent='أضفت '+nm+'. الحين سجّل الشراء والكمية اليومية.'}
+  save();render();ftFill()});
+function setOn(sel){const L=(R?R.B:[]).filter(b=>b.remAll>0||b.in&&b.rem>0||(sel||[]).includes(b.id));
+  $('eOn').innerHTML=`<label><input type="checkbox" value="" ${!sel?'checked':''}>كل الطليان</label>`+L.map(b=>`<label><input type="checkbox" value="${esc(b.id)}" ${sel&&sel.includes(b.id)?'checked':''}>${esc(b.name||'دفعة')}</label>`).join('')}
+$('eOn').addEventListener('change',e=>{const t=e.target;if(t.value===''){if(t.checked)$('eOn').querySelectorAll('input[value]:not([value=""])').forEach(i=>i.checked=false)}else if(t.checked)$('eOn').querySelector('input[value=""]').checked=false;
+  if(![...$('eOn').querySelectorAll('input:checked')].length)$('eOn').querySelector('input[value=""]').checked=true});
+const onVal=()=>{const v=[...$('eOn').querySelectorAll('input:checked')].map(i=>i.value).filter(Boolean);return v.length?v:undefined};
 function eTot(){let t=0,c=0;for(const k of CK){const v=n($('a_'+k).value);$('r_'+k).classList.toggle('on',v>0);if(v>0){t+=v;c++}}
-  for(const [px] of FB){const f=fCalc(px);if(f){t+=f.amt;c++}}$('r_feed2').classList.toggle('on',!!(fCalc('fb')||fCalc('fr')));
   $('eTot').innerHTML=c?`بتحفظ <b>${nf.format(c)}</b> مصروف، المجموع <b>${nf.format(t)}</b> ريال`:'ما كتبت أي مبلغ.'}
 CK.forEach(k=>$('a_'+k).addEventListener('input',eTot));
-function resetExp(){for(const k of CK){$('a_'+k).value='';if(EX[k])$('x_'+k).value=EX[k][2]}['fb_q','fb_p','fb_r','fr_q','fr_p','fr_r'].forEach(k=>$(k).value='');$('fb_b').value=1;$('r_feed').hidden=true;$('r_feed2').hidden=false;$('fl_bag').hidden=false;$('fl_bale').hidden=false;$('onBox').hidden=false;
-  $('eOn').innerHTML='<option value="">كل الطليان اللي في الشبك</option>'+S.batches.map(b=>`<option value="${esc(b.id)}">${esc(b.name||'دفعة')} بس</option>`).join('');fShow();$('nt_other').value='';$('eStartD').value='';setSt(R&&R.heads>0?'paid':'lambs');eTot();$('eHint').textContent=''}
+function resetExp(){for(const k of CK){$('a_'+k).value='';if(EX[k])$('x_'+k).value=EX[k][2]}$('r_feed').hidden=true;$('onBox').hidden=false;setOn(null);$('nt_other').value='';$('eStartD').value='';setSt(R&&R.heads>0?'paid':'lambs');eTot();$('eHint').textContent=''}
 $('fExp').addEventListener('submit',e=>{e.preventDefault();const d=$('eDate').value,h=$('eHint');h.className='hint err';
-  const items=CK.filter(k=>n($('a_'+k).value)>0&&!(k==='feed'&&$('r_feed').hidden)),note=$('nt_other').value.trim(),on=$('eOn').value||undefined;
-  const feeds=FB.map(([px,u])=>[px,u,fCalc(px)]).filter(x=>x[2]);
+  const items=CK.filter(k=>n($('a_'+k).value)>0&&!$('r_'+k).hidden),note=$('nt_other').value.trim(),on=onVal();
   if(items.includes('other')&&!note){h.textContent='اكتب وش هو المصروف في خانة «غيره».';return}
-  for(const [px,,c] of feeds)if(!c.rr){h.textContent='اختر كم تعطيهم علف باليوم.';return}
-  if(!items.length&&!feeds.length){h.textContent='اكتب مبلغ واحد على الأقل.';return}
+  if(!items.length){h.textContent='اكتب مبلغ واحد على الأقل.';return}
   if(!d){h.textContent='اختر التاريخ.';return}
-  const mkFeed=(u,c)=>({cat:'feed',mode:'open',amount:c.amt,est:Math.max(1,Math.round(c.days)),unit:u,qty:c.q,unitPrice:c.p,bpb:u==='bag'?c.b:undefined,ration:c.rr,days:1});
-  if(EDIT&&EDIT.k==='e'){const o=S.expenses.find(y=>y.id===EDIT.id);
-    if(o.unit){const c=feeds[0]&&feeds[0][2];if(!c){h.textContent='اكتب العدد والسعر.';return}Object.assign(o,mkFeed(o.unit,c),{date:d,start:stVal()})}
-    else{const k=o.cat,a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;
-      o.amount=a;o.date=d;o.start=stVal();if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k])o.days=x*30;if(o.mode==='day')o.batch=on}
+  if(EDIT&&EDIT.k==='e'){const o=S.expenses.find(y=>y.id===EDIT.id);const k=o.cat,a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;
+    o.amount=a;o.date=d;o.start=stVal();o.batches=on;delete o.batch;if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k])o.days=x*30;
     save();jump(d);resetExp();done('عدّلت المصروف');return}
-  let t=0,cnt=0;
-  for(const k of items){const a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;t+=a;cnt++;
-    const md=k==='feed'?'open':EX[k]?'span':'day';
-    S.expenses.push({id:uid(),cat:k,date:d,amount:a,mode:md,days:EX[k]&&k!=='feed'?x*30:1,est:k==='feed'?x:undefined,note:k==='other'?note:undefined,start:stVal(),batch:md==='day'?on:undefined})}
-  for(const [px,u,c] of feeds){S.expenses.push({id:uid(),date:d,start:stVal(),...mkFeed(u,c)});t+=c.amt;cnt++}
-  save();jump(d);resetExp();done('حفظت '+nf.format(cnt)+' مصروف، المجموع '+nf.format(t)+' ريال')});
+  let t=0;for(const k of items){const a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;t+=a;
+    S.expenses.push({id:uid(),cat:k,date:d,amount:a,mode:EX[k]?'span':'day',days:EX[k]?x*30:1,note:k==='other'?note:undefined,start:stVal(),batches:on})}
+  save();jump(d);resetExp();done('حفظت '+nf.format(items.length)+' مصروف، المجموع '+nf.format(t)+' ريال')});
 $('tFeed').addEventListener('click',ev=>{const bt=ev.target.closest('[data-fdone]');if(!bt)return;const id=bt.dataset.fdone,e=S.expenses.find(x=>x.id===id);if(!e)return;const prev=snap();e.until=TODAY;save();render();toast('سجلت إن العلف خلص '+fmtD(TODAY),prev)});
 
 $('fSale').addEventListener('submit',e=>{e.preventDefault();const b=R.byId[$('sBatch').value],c=Math.round(n($('sCount').value)),p=n($('sPrice').value),d=$('sDate').value,h=$('sHint');h.className='hint err';
@@ -882,7 +968,7 @@ $('fBatch').addEventListener('submit',e=>{e.preventDefault();const c=Math.round(
     if(c<used){h.className='hint err';h.textContent='بعت أو نفق منها '+nf.format(used)+'، العدد ما يصير أقل.';return}
     const dd=[...S.sales,...S.deaths].filter(x=>x.batch===o.id).map(x=>x.date).sort()[0];if(dd&&d>dd){h.className='hint err';h.textContent='فيه بيع أو نافق قبل هالتاريخ.';return}
     Object.assign(o,{name:$('bName').value.trim()||o.name,count:c,price:p,date:d,weight:w});save();jump(d);['bName','bCount','bPrice','bWeight'].forEach(k=>$(k).value='');done('عدّلت الدفعة');return}
-  const bid=uid(),fa=n($('bFeed').value),fd=Math.max(1,Math.round(n($('bFeedD').value)||30));
+  const bid=uid(),fa=0,fd=Math.max(1,Math.round(n($('bFeedD').value)||30));
   S.batches.push({id:bid,name:$('bName').value.trim()||('دفعة '+nf.format(S.batches.length+1)),date:d,count:c,price:p,weight:w});
   if(fa>0)S.expenses.push({id:uid(),cat:'feed',date:d,amount:fa,mode:'open',days:1,est:fd,batch:bid});
   save();jump(d);['bName','bCount','bPrice','bWeight','bFeed'].forEach(k=>$(k).value='');$('bFeedD').value=30;
@@ -893,6 +979,7 @@ $('safety').addEventListener('input',()=>{S.safety=$('safety').value;save();rend
 ['dBatch','dCount'].forEach(k=>$(k).addEventListener('input',deadHint));
 document.addEventListener('click',e=>{
   if(e.target.closest('#bFirst')){fromPick=false;openSheet('fBatch');return}
+  const fo=e.target.closest('[data-fopen]');if(fo){fromPick=false;openSheet('fFeed',fo.dataset.fopen);return}
   const q=e.target.closest('[data-q]');if(q){fromPick=false;openSheet(q.dataset.q);return}
   if(e.target.closest('#tCta')){fromPick=false;openSheet('fExp');return}
   const sb=e.target.closest('[data-sell]');if(sb){fromPick=false;openSheet('fSale',sb.dataset.sell);return}
@@ -906,6 +993,8 @@ document.addEventListener('click',e=>{
   if(k==='s'){S.sales=S.sales.filter(s=>s.id!==id);toast('حذفت البيع',prev)}
   if(k==='d'){S.deaths=S.deaths.filter(s=>s.id!==id);toast('حذفت النافق',prev)}
   if(k==='e'){S.expenses=S.expenses.filter(s=>s.id!==id);toast('حذفت المصروف',prev)}
+  if(k==='fb'){S.feedBuys=S.feedBuys.filter(s=>s.id!==id);toast('حذفت شراء العلف',prev)}
+  if(k==='fr'){S.rations=S.rations.filter(s=>s.id!==id);toast('حذفت تغيير الكمية',prev)}
   save();render()});
 document.addEventListener('change',e=>{const m=e.target.closest('[data-mk]');if(m){const b=S.batches.find(x=>x.id===m.dataset.mk);if(b){b.market=n(m.value)||undefined;save();render()}}
   const sc=e.target.closest('[data-scn]');if(sc){PS[sc.dataset.scn]=n(sc.value);PCL.delete(sc.dataset.scn);render()}});
