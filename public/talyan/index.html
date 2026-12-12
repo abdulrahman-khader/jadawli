@@ -562,7 +562,8 @@ function compute(){
   const debts=sales.map(s=>({...s,total:n(s.count)*n(s.price),paidN:s.paid==null?n(s.count)*n(s.price):n(s.paid)})).filter(s=>s.total-s.paidN>0.5);
   const owed=debts.reduce((a,s)=>a+s.total-s.paidN,0);
   const fixedM=E.filter(e=>e.mode==='span'&&e.cat!=='feed').sort((a,b)=>b.d-a.d).reduce((a,e)=>{if(!a.seen[e.cat]){a.seen[e.cat]=1;a.v+=n(e.amount)/Math.max(1,n(e.days))*30}return a},{v:0,seen:{}}).v;
-  R={HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
+  const baseCat={};for(const e of act)baseCat[e.cat]=(baseCat[e.cat]||0)+pr(e);
+  R={baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
 }
 
 
@@ -573,14 +574,16 @@ function render(){if(document.activeElement!==$('safety'))$('safety').value=S.sa
   $('hello').textContent=new Date().getHours()<12?'صباح الخير':'مساء الخير';
   $('simBtn').textContent=sim?'تجربة شغّالة':'جرّب تاريخ';
   if(sim)$('simBox').hidden=false;
-  const per=R.heads?R.rate/R.heads:0;
+  const per=R.heads?R.base/R.heads:0,oneT=Math.max(0,R.rate-R.base);
   $('tHeads').textContent=nf.format(R.heads);
   $('tDaily').textContent=nf1.format(per);
   $('tProf').textContent=money(R.prof);$('tProfBox').className='pp'+(R.prof<0?' neg':'');
   {const pd=R.heads?R.base/R.heads:0;$('tPer').hidden=!pd;
    $('tPer').innerHTML=pd?[['أسبوع',7],['أسبوعين',14],['شهر',30],['شهرين',60]].map(([l,d])=>`<div><p>ب${l}</p><b>${nf.format(pd*d)}</b></div>`).join(''):''}
   const ks=CK.filter(k=>R.rateCat[k]);
-  $('tBrk').innerHTML=!R.heads?'<li>ما فيه طليان في الشبك.</li>':ks.length?ks.map(k=>`<li><span style="--c:${CATS[k].c}">${CATS[k].n}</span><b>${nf2.format(R.rateCat[k]/R.heads)} ريال</b></li>`).join('')+`<li><span style="--c:transparent">مصروف الشبك كله باليوم</span><b>${nf.format(R.rate)} ريال</b></li>`:'<li>ما سجلت مصاريف لهذا اليوم.</li>';
+  {const bk=CK.filter(k=>R.baseCat[k]);
+   $('tBrk').innerHTML=!R.heads?'<li>ما فيه طليان في الشبك.</li>':(bk.length?bk.map(k=>`<li><span style="--c:${CATS[k].c}">${CATS[k].n}</span><b>${nf2.format(R.baseCat[k]/R.heads)} ريال</b></li>`).join('')+`<li><span style="--c:transparent">مصروف الشبك كله باليوم</span><b>${nf.format(R.base)} ريال</b></li>`:'<li>ما فيه مصاريف يومية (إيجار، عامل، علف) تغطي هذا اليوم.</li>')
+     +(oneT>0.5?`<li><span style="--c:#9aa59e">مصاريف مرة وحدة اليوم (ما تنحسب يومي)</span><b>${nf.format(oneT)} ريال (${nf.format(oneT/R.heads)} للطلي)</b></li>`:'');}
   $('tCta').hidden=S.expenses.length>0||!S.batches.length;
   {const W=R.E.filter(e=>e.d<=R.end&&e.s>R.end);$('tWait').hidden=!W.length;
    if(W.length)$('tWait').innerHTML=`<b>مصاريف تنتظر</b> (ما انحسبت للحين)<ul>${W.map(e=>`<li><span>${esc(CATS[e.cat]?.n||'مصروف')}${e.note?': '+esc(e.note):''}</span><b>${nf.format(e.amount)}</b><small>${e.s===Infinity?'يبدأ مع دخول الطليان':'يبدأ '+fmtD(ds(e.s))}</small></li>`).join('')}</ul>`;
@@ -650,7 +653,7 @@ function sumText(){const L=['*حسبة الطليان* - '+fmtD(TODAY)],act=R.B.
   if(SH.includes('price')){sec('بكم ينباع اليوم');if(!act.length)L.push('ما فيه حلال');for(const b of act)L.push('- '+(b.name||'دفعة')+': لا تبيع بأقل من '+nf.format(minP(b.unit))+(n(S.margin)>0?'، وبربح '+nf.format(n(S.margin))+'٪: '+nf.format(Math.ceil(b.sug)):'')+(n(b.market)>0?'، الحراج '+nf.format(b.market):''))}
   if(SH.includes('future')){sec('أقل سعر لو أخّرت البيع');for(const b of act){L.push((b.name||'دفعة')+':');for(const [d,l] of PJ.slice(1))L.push('  '+l+': '+nf.format(minP(b.unit+pd*d))+(n(S.margin)>0?' (بربح: '+nf.format(Math.ceil((b.unit+pd*d)*(1+R.m)))+')':''))}}
   if(SH.includes('spend')){sec('كم يصرف الطلي');L.push('باليوم: '+nf1.format(pd)+' ريال');for(const [l,d] of [['بأسبوع',7],['بأسبوعين',14],['بشهر',30],['بشهرين',60]])L.push(l+': '+nf.format(pd*d)+' ريال');
-    const ks=CK.filter(k=>R.rateCat[k]);if(R.heads&&ks.length){L.push('وين يروح باليوم:');for(const k of ks)L.push('  '+CATS[k].n+': '+nf2.format(R.rateCat[k]/R.heads))}}
+    const ks=CK.filter(k=>R.baseCat[k]);if(R.heads&&ks.length){L.push('وين يروح باليوم:');for(const k of ks)L.push('  '+CATS[k].n+': '+nf2.format(R.baseCat[k]/R.heads))}}
   if(SH.includes('exp')){sec('المصاريف');const tot=Object.values(R.byCat).reduce((a,v)=>a+v,0);L.push('المجموع: '+nf.format(tot)+' ريال');for(const k of CK)if(R.byCat[k]&&k!=='other')L.push('- '+CATS[k].n+': '+nf.format(R.byCat[k]));
     for(const e of R.E)if(e.cat==='other'&&e.d<=R.end)L.push('- '+(e.note||'غيره')+': '+nf.format(e.amount)+' ('+fmtD(e.date)+')')}
   if(SH.includes('prof')){sec('الأرباح');L.push('الربح المحقق: '+money(R.prof)+' ريال');for(const b of R.B)if(b.in&&(b.sold||b.dead))L.push('- '+(b.name||'دفعة')+': '+money(b.prof)+' (بعت '+nf.format(b.sold)+')')}
