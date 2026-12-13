@@ -357,7 +357,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <div><label for="p_days">العلف والمصاريف يكفون كم يوم؟</label><input id="p_days" data-p type="number" min="0" inputmode="numeric"></div>
         <div><label for="p_sell">بتبيع الطلي بكم؟ <small>(اختياري)</small></label><div class="money"><input id="p_sell" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="chip" id="p_use" style="border-color:#0d7468;color:#0d7468;font-weight:700">استعمل مصاريفي المسجلة</button><button type="button" class="chip" id="p_clear">مسح الأرقام</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="chip" id="p_use" style="border-color:#0d7468;color:#0d7468;font-weight:700">استعمل اللي انصرف فعلاً</button><button type="button" class="chip" id="p_clear">مسح الأرقام</button></div>
       <p class="hint" id="p_useH"></p>
     </div>
     <div id="p_out"></div>
@@ -602,7 +602,7 @@ function compute(){
   const FCN=(S.feedCounts||[]).filter(c=>FT[c.type]).map(c=>({...c,d:day(c.date)}));
   const RAT=(S.rations||[]).filter(r=>FT[r.type]).map(r=>({...r,d:day(r.date)})).sort((a,b)=>a.d-b.d||(a.id<b.id?-1:1));
   const ratAt=(tid,d)=>{let v=0;for(const r of RAT)if(r.type===tid&&r.d<=d)v=n(r.amt);return v};
-  const lossM={},HD={};let rateCat={},lambDays=0,feedAlloc=0;
+  const lossM={},HD={},spentCat={};let rateCat={},lambDays=0,feedAlloc=0,actDays=0;
   const starts=[...B.map(b=>b.d),...E.map(e=>e.d),...FBY.map(f=>f.d),...FCN.map(c=>c.d)];
   const start=starts.length?Math.min(...starts):end;
   for(let d=start;d<=end;d++){
@@ -617,7 +617,7 @@ function compute(){
     const items=[];
     if(tot>0)for(const id in FT){const t=FT[id],r=ratAt(id,d);if(r>0){const c=Math.min(r,t.q);if(c>1e-9){const cost=c*(t.v/t.q);t.q-=c;t.v-=cost;t.used+=c;t.cost+=cost;items.push({cat:'feed',v:cost,bs:null})}if(c<r-1e-9&&t.short==null)t.short=d}}
     for(const e of E)if(d>=e.s&&d<=e.last)items.push({cat:e.cat,v:n(e.amount)/(e.last-e.s+1),bs:e.bs});
-    rateCat={};let rate=0;for(const it of items){rateCat[it.cat]=(rateCat[it.cat]||0)+it.v;rate+=it.v}
+    rateCat={};let rate=0;for(const it of items){rateCat[it.cat]=(rateCat[it.cat]||0)+it.v;rate+=it.v;spentCat[it.cat]=(spentCat[it.cat]||0)+it.v}if(tot>0)actDays++;
     const pres=B.filter(b=>b.pres>0);
     for(const it of items){let T=it.bs?pres.filter(b=>it.bs.includes(b.id)):[];if(!T.length)T=pres;const sT=T.reduce((a,b)=>a+b.pres,0);
       if(!sT){lossM[mo]=(lossM[mo]||0)+it.v;continue}
@@ -649,7 +649,7 @@ function compute(){
   const owed=debts.reduce((a,s)=>a+s.total-s.paidN,0);
   const fixedM=E.filter(e=>e.mode==='span'&&e.cat!=='feed').sort((a,b)=>b.d-a.d).reduce((a,e)=>{if(!a.seen[e.cat]){a.seen[e.cat]=1;a.v+=n(e.amount)/Math.max(1,n(e.days))*30}return a},{v:0,seen:{}}).v;
   const baseCat={};for(const e of act)baseCat[e.cat]=(baseCat[e.cat]||0)+pr(e);if(feedNow)baseCat.feed=(baseCat.feed||0)+feedNow;
-  R={FS,FBY,RAT,feedNow,ratAt,baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
+  R={spentCat,actDays,FS,FBY,RAT,feedNow,ratAt,baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
 }
 
 
@@ -788,14 +788,12 @@ function renderPlan(){if(!R)return;
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-p]'))renderPlan()});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-p]')){S.plan=S.plan||{};S.plan[e.target.id.slice(2)]=e.target.value;save()}});
 $('p_clear').addEventListener('click',()=>{PK.forEach(k=>$('p_'+k).value='');S.plan={};save();$('p_useH').textContent='';renderPlan()});
-$('p_use').addEventListener('click',()=>{const h=$('p_useH');let f=0,x=0,c=0;
-  for(const e of S.expenses){c++;if(e.cat==='feed')f+=n(e.amount);else x+=n(e.amount)}
-  for(const b of S.feedBuys){c++;f+=n(b.qty)*n(b.price)}
-  if(!c){h.className='hint err';h.textContent='ما فيه مصاريف مسجلة.';return}
-  $('p_feed').value=Math.round(f);$('p_exp').value=Math.round(x);
-  const last=S.batches[S.batches.length-1];if(last){if(!$('p_n').value)$('p_n').value=last.count;if(!$('p_price').value)$('p_price').value=last.price}
+$('p_use').addEventListener('click',()=>{const h=$('p_useH'),sc=R.spentCat||{};const f=sc.feed||0,x=Object.keys(sc).filter(k=>k!=='feed').reduce((a,k)=>a+sc[k],0);
+  if(!(f+x)){h.className='hint err';h.textContent='ما انصرف شي للحين (لازم يكون فيه طليان في الشبك وعلف أو مصاريف).';return}
+  const D=R.actDays||0;$('p_feed').value=Math.round(f);$('p_exp').value=Math.round(x);if(D)$('p_days').value=D;
+  const last=S.batches[S.batches.length-1];if(!$('p_n').value)$('p_n').value=R.heads||(last?last.count:'');if(!$('p_price').value&&last)$('p_price').value=last.price;
   S.plan=S.plan||{};PK.forEach(k=>S.plan[k]=$('p_'+k).value);save();
-  h.className='hint g';h.textContent='عبّيت كل مصاريفك المسجلة ('+nf.format(c)+' مصروف، مع علف الدفعات): علف '+nf.format(f)+' ريال، ومصاريف ثانية '+nf.format(x)+' ريال. اكتب كم يوم تكفي عشان يطلع لك مصروف الطلي باليوم.';renderPlan()});
+  h.className='hint g';h.textContent='عبّيت اللي انصرف فعلاً لين اليوم'+(D?' (خلال '+(D===1?'يوم':D===2?'يومين':nf.format(D)+(D<=10?' أيام':' يوم'))+' فيها طليان)':'')+': علف أكلوه '+nf.format(f)+' ريال، ومصاريف ثانية '+nf.format(x)+' ريال. العلف اللي باقي في المخزون ما انحسب.';renderPlan()});
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
