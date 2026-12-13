@@ -357,7 +357,8 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <div><label for="p_days">العلف والمصاريف يكفون كم يوم؟</label><input id="p_days" data-p type="number" min="0" inputmode="numeric"></div>
         <div><label for="p_sell">بتبيع الطلي بكم؟ <small>(اختياري)</small></label><div class="money"><input id="p_sell" data-p type="number" min="0" inputmode="decimal"><span>ريال</span></div></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="chip" id="p_use" style="border-color:#0d7468;color:#0d7468;font-weight:700">استعمل اللي انصرف فعلاً</button><button type="button" class="chip" id="p_clear">مسح الأرقام</button></div>
+      <label for="p_bsel" style="display:block;font-size:14px;font-weight:500;margin:14px 0 4px">من أي دفعة؟</label><select id="p_bsel" aria-label="اختر الدفعة"></select>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="chip" id="p_use" style="border-color:#0d7468;color:#0d7468;font-weight:700">استعمل اللي انصرف فعلاً</button><button type="button" class="chip" id="p_clear">مسح الأرقام</button></div>
       <p class="hint" id="p_useH"></p>
     </div>
     <div id="p_out"></div>
@@ -621,7 +622,7 @@ function compute(){
     const pres=B.filter(b=>b.pres>0);
     for(const it of items){let T=it.bs?pres.filter(b=>it.bs.includes(b.id)):[];if(!T.length)T=pres;const sT=T.reduce((a,b)=>a+b.pres,0);
       if(!sT){lossM[mo]=(lossM[mo]||0)+it.v;continue}
-      const ph=it.v/sT;for(const b of T){b.unit+=ph;b.cats[it.cat]=(b.cats[it.cat]||0)+ph;if(it.cat==='feed')b.feedT=(b.feedT||0)+ph*b.pres}}
+      const ph=it.v/sT;for(const b of T){b.unit+=ph;b.cats[it.cat]=(b.cats[it.cat]||0)+ph;b.catT=b.catT||{};b.catT[it.cat]=(b.catT[it.cat]||0)+ph*b.pres;if(it.cat==='feed')b.feedT=(b.feedT||0)+ph*b.pres}}
     if(tot>0){lambDays+=tot;feedAlloc+=rateCat.feed||0;for(const b of pres){b.ld=(b.ld||0)+b.pres;b.lastD=d;b.hist.push([d,b.unit])}}
   }
   for(const b of B)b.prof=b.rev-b.cogs-b.dloss;
@@ -724,7 +725,7 @@ function render(){if(document.activeElement!==$('marginMin'))$('marginMin').valu
      <li>${b.rem?'باقي':'الحالة'}<b>${b.rem?nf.format(b.rem)+' طلي، تكلفتها '+nf.format(b.rem*b.unit):'خلصت'}</b></li></ul></div>`).join('')}
   $('debtWrap').hidden=!R.debts.length;
   $('debts').innerHTML=R.debts.map(s=>`<div class="debt"><div><b>${esc(s.buyer||'بدون اسم')}</b><div class="d">${fmtD(s.date)} · ${nf.format(s.count)} طلي بـ ${nf.format(s.total)}، دفع ${nf.format(s.paidN)}</div></div><div class="rem">باقي ${nf.format(s.total-s.paidN)}</div><button type="button" data-pay="${esc(s.id)}">سدّد</button></div>`).join('');
-  updShare();planFill();renderPlan();
+  updShare();planFill();pbFill();renderPlan();
   const keys=Object.keys(R.M).sort().reverse();
   $('mon').innerHTML=keys.length?keys.map(k=>{const r=R.M[k];return `<div class="mon"><div class="ch"><b>${fmtM(k)}</b><span class="${r.prof>=0?'g':'r'}" style="font-weight:800;font-size:17px">${money(r.prof)} ريال</span></div><ul>
     ${r.buyN?`<li>اشتريت<b>${nf.format(r.buyN)} طلي، ${nf.format(r.buy)}</b></li>`:''}${r.exp?`<li>مصاريف<b>${nf.format(r.exp)}</b></li>`:''}
@@ -788,12 +789,15 @@ function renderPlan(){if(!R)return;
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-p]'))renderPlan()});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-p]')){S.plan=S.plan||{};S.plan[e.target.id.slice(2)]=e.target.value;save()}});
 $('p_clear').addEventListener('click',()=>{PK.forEach(k=>$('p_'+k).value='');S.plan={};save();$('p_useH').textContent='';renderPlan()});
-$('p_use').addEventListener('click',()=>{const h=$('p_useH'),sc=R.spentCat||{};const f=sc.feed||0,x=Object.keys(sc).filter(k=>k!=='feed').reduce((a,k)=>a+sc[k],0);
-  if(!(f+x)){h.className='hint err';h.textContent='ما انصرف شي للحين (لازم يكون فيه طليان في الشبك وعلف أو مصاريف).';return}
-  const D=R.actDays||0;$('p_feed').value=Math.round(f);$('p_exp').value=Math.round(x);if(D)$('p_days').value=D;
-  const last=S.batches[S.batches.length-1];if(!$('p_n').value)$('p_n').value=R.heads||(last?last.count:'');if(!$('p_price').value&&last)$('p_price').value=last.price;
+function pbFill(){const sel=$('p_bsel'),cur=sel.value,L=R.B.filter(b=>b.in);sel.innerHTML='<option value="">كل الطليان</option>'+L.map(b=>`<option value="${esc(b.id)}">${esc(b.name||'دفعة')}</option>`).join('');if(L.some(b=>b.id===cur))sel.value=cur}
+$('p_use').addEventListener('click',()=>{const h=$('p_useH'),bid=$('p_bsel').value,b=bid&&R.byId[bid];let f,x,D,N,P,lbl;
+  if(b){const ct=b.catT||{};f=ct.feed||0;x=Object.keys(ct).filter(k=>k!=='feed').reduce((a,k)=>a+ct[k],0);D=b.rem?b.days:Math.max(1,(b.lastD??R.end)-b.d+1);N=n(b.count);P=n(b.price);lbl='دفعة «'+(b.name||'دفعة')+'»'}
+  else{const sc=R.spentCat||{};f=sc.feed||0;x=Object.keys(sc).filter(k=>k!=='feed').reduce((a,k)=>a+sc[k],0);D=R.actDays||0;const L=R.B.filter(x=>x.in),cN=L.reduce((a,x)=>a+n(x.count),0);N=cN;P=cN?Math.round(L.reduce((a,x)=>a+n(x.count)*n(x.price),0)/cN):0;lbl='كل الطليان'}
+  if(!(f+x)){h.className='hint err';h.textContent='ما انصرف شي للحين على '+lbl+'.';return}
+  $('p_feed').value=Math.round(f);$('p_exp').value=Math.round(x);if(D)$('p_days').value=D;
+  $('p_n').value=N||'';$('p_price').value=P||'';
   S.plan=S.plan||{};PK.forEach(k=>S.plan[k]=$('p_'+k).value);save();
-  h.className='hint g';h.textContent='عبّيت اللي انصرف فعلاً لين اليوم'+(D?' (خلال '+(D===1?'يوم':D===2?'يومين':nf.format(D)+(D<=10?' أيام':' يوم'))+' فيها طليان)':'')+': علف أكلوه '+nf.format(f)+' ريال، ومصاريف ثانية '+nf.format(x)+' ريال. العلف اللي باقي في المخزون ما انحسب.';renderPlan()});
+  h.className='hint g';h.textContent='عبّيت اللي انصرف فعلاً على '+lbl+(D?' (خلال '+(D===1?'يوم':D===2?'يومين':nf.format(D)+(D<=10?' أيام':' يوم'))+')':'')+': علف أكلوه '+nf.format(f)+' ريال، ومصاريف '+nf.format(x)+' ريال'+(b?' (مع المصاريف اللي على الدفعة)':'')+'. العلف اللي باقي في المخزون ما انحسب.';renderPlan()});
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
