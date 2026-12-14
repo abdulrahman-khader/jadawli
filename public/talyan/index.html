@@ -396,7 +396,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
         <div><label for="fd_bk">البرميل كم كيلو؟ <small>(اختياري)</small></label><div class="money"><input id="fd_bk" data-fd type="number" min="0" step="0.5" inputmode="decimal"><span>كيلو</span></div></div>
         <div><label for="fd_lk">الربطة كم كيلو؟ <small>(اختياري)</small></label><div class="money"><input id="fd_lk" data-fd type="number" min="0" step="0.5" inputmode="decimal"><span>كيلو</span></div></div>
       </div>
-      <p class="note" style="margin:8px 0 0">لو كتبت وزن البرميل والربطة، أحوّل لك الكميات لبراميل وربطات، وأقارنها باللي تعطيهم الحين.</p>
+      <p class="note" style="margin:8px 0 0">لو ما كتبت شي: كيس العلف في السعودية غالباً ٥٠ كيلو، فالبرميل = ٥٠ ÷ عدد البراميل في الكيس. وبالة البرسيم غالباً ١٨–٢٠ كيلو، فحسبتها ٢٠. لو تعرف وزنها عندك اكتبه.</p>
     </div>
     <div id="fd_out"></div>
     <div class="pl"><h2>نصايح من الدراسات</h2><ul class="tipl">
@@ -892,7 +892,8 @@ function renderFd(){if(!R)return;const P=S.fdp||(S.fdp={st:'b'});
   for(const k of ['n','w','bk','lk']){const el=$('fd_'+k);if(document.activeElement!==el)el.value=P[k]??''}
   const last=S.batches[S.batches.length-1];$('fd_n').placeholder=R.heads||'';$('fd_w').placeholder=last&&n(last.weight)?String(last.weight):'30';
   document.querySelectorAll('#fd_st button').forEach(b=>b.classList.toggle('on',b.dataset.st===P.st));
-  const N=n(P.n)||R.heads,W=n(P.w)||(last&&n(last.weight))||30,st=FDS[P.st]||FDS.b,bk=n(P.bk),lk=n(P.lk);
+  const N=n(P.n)||R.heads,W=n(P.w)||(last&&n(last.weight))||30,st=FDS[P.st]||FDS.b,bags=(S.feedTypes||[]).filter(t=>t.unit==='bag'&&n(t.bpb)>0),dbk=bags.length?50/n(bags[bags.length-1].bpb):0,bk=n(P.bk)||dbk,lk=n(P.lk)||20;
+  $('fd_bk').placeholder=dbk?nf1.format(dbk):'';$('fd_lk').placeholder='20';
   if(!N){$('fd_out').innerHTML='<p class="tip">اكتب عدد الطليان.</p>';return}
   const dm=st.pc.map(p=>W*p/100),af=dm.map(x=>x/0.9),co=af.map(x=>x*(1-st.ro)),ro=af.map(x=>x*st.ro);
   const f1=x=>nf1.format(x),rg=a=>{const f=a[1]<2?nf2:nf1;return f.format(a[0])+' – '+f.format(a[1])},row=(a,b,c='')=>`<li class="${c}"><span>${a}</span><b>${b}</b></li>`;
