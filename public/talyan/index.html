@@ -92,7 +92,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
 .money{position:relative}.money input{padding-left:52px}.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;pointer-events:none}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--camel);outline-offset:2px}
 button{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
-nav{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav button{border:0;background:none;color:var(--mute);font-size:13px;min-height:54px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px}nav svg{width:24px;height:24px}
 nav button.on{color:#0d7468;font-weight:800}
 nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color:#2a1d00;font-size:36px;font-weight:500;line-height:1;margin:-28px 10px 0;box-shadow:0 8px 20px rgba(240,180,60,.45);justify-content:center;border:4px solid var(--bg)}
@@ -145,6 +145,9 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .toast.on{display:flex}.toast button{min-height:36px;background:var(--camel);color:#22170f;border:0}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+nav button{font-size:12px;padding:4px 2px}
+.tipl{margin:0;padding-inline-start:18px;font-size:15px;line-height:1.7}.tipl li{margin:4px 0}
+.fdv{margin-top:10px;padding:12px 14px;border-radius:14px;font-weight:700;font-size:15px}.fdv.ok{background:#e8f5f2;color:#095a51}.fdv.lo{background:#fff4dc;color:#8a5200}.fdv.hi{background:#fbecea;color:#8a2318}
 details.dh{margin-top:12px;background:#f7faf8;border-radius:14px;padding:6px 12px}details.dh summary{color:#095a51;font-weight:700;font-size:15px}
 .dhs{max-height:320px;overflow:auto}
 .rec{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#095a51;font-weight:700}.rec input{width:20px;min-height:20px;margin:0;accent-color:#0d7468}
@@ -379,6 +382,33 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
     <div id="p_out"></div>
   </section>
 
+  <section id="vFd" hidden>
+    <h1>كم المفروض ياكلون؟</h1>
+    <p class="note" style="margin:0 0 14px">حسبة تقريبية مبنية على دراسات تسمين الطليان. تساعدك تعرف إذا العلف اللي تعطيهم قليل ولا كثير.</p>
+    <div class="pl">
+      <div class="pg">
+        <div><label for="fd_n">عدد الطليان</label><input id="fd_n" data-fd type="number" min="0" inputmode="numeric"></div>
+        <div><label for="fd_w">متوسط وزن الطلي</label><div class="money"><input id="fd_w" data-fd type="number" min="0" step="0.5" inputmode="decimal"><span>كيلو</span></div></div>
+      </div>
+      <label style="display:block;font-size:14px;font-weight:500;margin:12px 0 6px">المرحلة</label>
+      <div class="seg" id="fd_st"><button type="button" data-st="a">أول أسبوعين</button><button type="button" data-st="b">وسط التسمين</button><button type="button" data-st="c">آخر التسمين</button></div>
+      <div class="pg" style="margin-top:12px">
+        <div><label for="fd_bk">البرميل كم كيلو؟ <small>(اختياري)</small></label><div class="money"><input id="fd_bk" data-fd type="number" min="0" step="0.5" inputmode="decimal"><span>كيلو</span></div></div>
+        <div><label for="fd_lk">الربطة كم كيلو؟ <small>(اختياري)</small></label><div class="money"><input id="fd_lk" data-fd type="number" min="0" step="0.5" inputmode="decimal"><span>كيلو</span></div></div>
+      </div>
+      <p class="note" style="margin:8px 0 0">لو كتبت وزن البرميل والربطة، أحوّل لك الكميات لبراميل وربطات، وأقارنها باللي تعطيهم الحين.</p>
+    </div>
+    <div id="fd_out"></div>
+    <div class="pl"><h2>نصايح من الدراسات</h2><ul class="tipl">
+      <li>ابدأ بعلف خشن (برسيم) أكثر، وزِد المركز شوي شوي على أسابيع. لا تنقلهم فجأة للمركز.</li>
+      <li>قسّم العلف على وجبتين: الصبح والعصر.</li>
+      <li>راقب المعالف: لو يبقى علف كثير، ممكن العلف ما يناسبهم أو فيهم مرض.</li>
+      <li>لا تعطيهم علف أو ملح معادن مخصص لحيوانات ثانية (مثل البقر)، لأن الغنم تتسمم من النحاس.</li>
+      <li>الطليان الصغيرة تكسب لحم أسرع وبعلف أقل من الكبيرة.</li>
+      <li>الماء النظيف لازم يكون متوفر طول الوقت.</li>
+    </ul><p class="note" style="margin:8px 0 0">الأرقام تقريبية وتختلف حسب نوع العلف والسلالة والجو. استشر بيطري أو مختص تغذية لو عندك شك.</p></div>
+  </section>
+
   <section id="vLog" hidden>
     <h1>السجل</h1>
     <ul class="log" id="log"></ul>
@@ -398,6 +428,7 @@ textarea{font:inherit;font-size:14px;width:100%;min-height:110px;padding:10px;bo
   <button type="button" data-v="vHome" class="on" aria-label="الرئيسية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>الرئيسية</button>
   <button type="button" data-v="vRep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-8"/></svg>التقارير</button>
   <button type="button" data-v="vPlan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/></svg>التجربة</button>
+  <button type="button" data-v="vFd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="M12 9c0-3 2-5 5-6 0 3-2 5-5 6z"/><path d="M12 13c0-3-2-5-5-6 0 3 2 5 5 6z"/><path d="M12 17c0-3 2-5 5-6 0 3-2 5-5 6z"/></svg>الأكل</button>
   <button type="button" data-v="vLog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>السجل</button>
 </nav>
 
@@ -856,6 +887,38 @@ $('p_use').addEventListener('click',()=>{const h=$('p_useH'),bid=$('p_bsel').val
   $('p_n').value=N||'';$('p_price').value=P||'';
   S.plan=S.plan||{};PK.forEach(k=>S.plan[k]=$('p_'+k).value);save();
   h.className='hint g';h.textContent='عبّيت اللي انصرف فعلاً على '+lbl+(D?' (خلال '+(D===1?'يوم':D===2?'يومين':nf.format(D)+(D<=10?' أيام':' يوم'))+')':'')+': علف أكلوه '+nf.format(f)+' ريال، ومصاريف '+nf.format(x)+' ريال'+(b?' (مع المصاريف اللي على الدفعة)':'')+'. العلف اللي باقي في المخزون ما انحسب.';renderPlan()});
+const FDS={a:{n:'أول أسبوعين',pc:[2.5,3],ro:.5,g:'١٠٠–١٥٠'},b:{n:'وسط التسمين',pc:[3,3.5],ro:.25,g:'١٥٠–٢٥٠'},c:{n:'آخر التسمين',pc:[2.8,3.3],ro:.2,g:'١٥٠–٢٠٠'}};
+function renderFd(){if(!R)return;const P=S.fdp||(S.fdp={st:'b'});
+  for(const k of ['n','w','bk','lk']){const el=$('fd_'+k);if(document.activeElement!==el)el.value=P[k]??''}
+  const last=S.batches[S.batches.length-1];$('fd_n').placeholder=R.heads||'';$('fd_w').placeholder=last&&n(last.weight)?String(last.weight):'30';
+  document.querySelectorAll('#fd_st button').forEach(b=>b.classList.toggle('on',b.dataset.st===P.st));
+  const N=n(P.n)||R.heads,W=n(P.w)||(last&&n(last.weight))||30,st=FDS[P.st]||FDS.b,bk=n(P.bk),lk=n(P.lk);
+  if(!N){$('fd_out').innerHTML='<p class="tip">اكتب عدد الطليان.</p>';return}
+  const dm=st.pc.map(p=>W*p/100),af=dm.map(x=>x/0.9),co=af.map(x=>x*(1-st.ro)),ro=af.map(x=>x*st.ro);
+  const f1=x=>nf1.format(x),rg=a=>{const f=a[1]<2?nf2:nf1;return f.format(a[0])+' – '+f.format(a[1])},row=(a,b,c='')=>`<li class="${c}"><span>${a}</span><b>${b}</b></li>`;
+  const cv=(a,k,u)=>k?' ≈ '+nf1.format(a[0]/k)+' – '+nf1.format(a[1]/k)+' '+u:'';
+  let o=`<div class="pl"><h2>الطلي الواحد باليوم</h2><div class="pres"><div>وزنه ${f1(W)} كيلو · ${st.n}</div><div class="big2">${rg(af)} كيلو</div><ul>
+    ${row('مركز (شعير، علف مخلوط…)',rg(co)+' كيلو')}${row('خشن (برسيم، قصب…)',rg(ro)+' كيلو')}
+    ${row('المادة الجافة ('+nf1.format(st.pc[0])+'–'+nf1.format(st.pc[1])+'٪ من وزنه)',rg(dm)+' كيلو')}
+    ${row('الزيادة المتوقعة في وزنه',st.g+' جرام باليوم')}</ul></div></div>
+    <div class="pl"><h2>كل الطليان (${nf.format(N)}) باليوم</h2><div class="pres"><ul>
+    ${row('المجموع',rg(af.map(x=>x*N))+' كيلو','t')}
+    ${row('مركز',rg(co.map(x=>x*N))+' كيلو'+cv(co.map(x=>x*N),bk,'برميل'))}
+    ${row('خشن',rg(ro.map(x=>x*N))+' كيلو'+cv(ro.map(x=>x*N),lk,'ربطة'))}
+    ${row('بالأسبوع',rg(af.map(x=>x*N*7))+' كيلو')}${row('بالشهر',rg(af.map(x=>x*N*30))+' كيلو')}</ul></div>`;
+  // compare with current ration
+  const FS=R.FS.filter(t=>t.r>0);
+  if(FS.length){let cK=0,rK=0,miss=false;const L=FS.map(t=>{const kg=t.unit==='bag'?(bk?t.r*bk:null):(lk?t.r*lk:null);if(kg==null)miss=true;else if(t.unit==='bag')cK+=kg;else rK+=kg;
+      return `${esc(t.name||'علف')}: ${rFrac(t.r)}${t.mu}${kg!=null?' = '+nf1.format(kg)+' كيلو':''}`}).join('<br>');
+    o+=`<div class="pres" style="margin-top:10px"><b>اللي تعطيهم الحين باليوم</b><p style="margin:6px 0 0;font-size:14px;line-height:1.7">${L}</p>`;
+    if(miss)o+=`<p style="margin:6px 0 0;font-size:13px;color:var(--mute)">اكتب فوق البرميل كم كيلو والربطة كم كيلو عشان أقارن.</p></div>`;
+    else{const tot=cK+rK,lo=af[0]*N,hi=af[1]*N,per=tot/N,cls=tot<lo*0.9?'lo':tot>hi*1.1?'hi':'ok';
+      o+=`<ul style="margin-top:6px">${row('المجموع',nf1.format(tot)+' كيلو ('+nf2.format(per)+' للطلي)','t')}${row('نسبة الخشن',nf.format(tot?rK/tot*100:0)+'٪ (المفروض حوالي '+nf.format(st.ro*100)+'٪)')}</ul></div>${tot&&rK/tot<0.1?'<p class="tip">ما فيه علف خشن تقريباً. الدراسات تنصح بشوي برسيم مع المركز عشان كرشهم.</p>':''}
+      <div class="fdv ${cls}">${cls==='ok'?'الكمية مناسبة تقريباً لعددهم ووزنهم.':cls==='lo'?'الكمية أقل من المفروض بحوالي '+nf1.format(lo-tot)+' كيلو باليوم. ممكن يبطّأ نموهم.':'الكمية أكثر من المفروض بحوالي '+nf1.format(tot-hi)+' كيلو باليوم. تأكد إنه ما ينهدر علف.'}</div>`}}
+  else o+='<p class="tip">ما حددت كم تعطيهم باليوم. حدده من «علف ← باليوم» عشان أقارن.</p>';
+  $('fd_out').innerHTML=o+'</div>'}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-fd]')){S.fdp=S.fdp||{st:'b'};S.fdp[t.id.slice(3)]=t.value;save();renderFd()}});
+$('fd_st').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;S.fdp=S.fdp||{};S.fdp.st=b.dataset.st;save();renderFd()});
 function saleHint(){const h=$('sHint'),b=R&&R.byId[$('sBatch').value];if(!b){h.textContent='';return}
   const c=n($('sCount').value),p=n($('sPrice').value);
   if(c>b.remAll){h.className='hint err';h.textContent='الباقي من هالدفعة '+nf.format(b.remAll)+' بس.';return}
@@ -885,7 +948,7 @@ function draw(){if(!R)return;const W=fig.clientWidth,H=fig.clientHeight;if(!W)re
 const ro=new ResizeObserver(draw);ro.observe($('figW'));
 
 // navigation
-function show(v){for(const id of ['vHome','vRep','vPlan','vLog'])$(id).hidden=id!==v;
+function show(v){if(v==='vFd')renderFd();for(const id of ['vHome','vRep','vPlan','vFd','vLog'])$(id).hidden=id!==v;
   document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);draw()}
 document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
 const TITLES={fFeed:'العلف',fBatch:'دفعة جديدة',fExp:'المصاريف',fSale:'بيع',fDead:'نافق',fPay:'تسديد'};
