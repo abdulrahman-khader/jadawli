@@ -906,6 +906,14 @@ function renderFd(){if(!R)return;const P=S.fdp||(S.fdp={st:'b'});
     ${row('مركز',rg(co.map(x=>x*N))+' كيلو'+cv(co.map(x=>x*N),bk,'برميل'))}
     ${row('خشن',rg(ro.map(x=>x*N))+' كيلو'+cv(ro.map(x=>x*N),lk,'ربطة'))}
     ${row('بالأسبوع',rg(af.map(x=>x*N*7))+' كيلو')}${row('بالشهر',rg(af.map(x=>x*N*30))+' كيلو')}</ul></div>`;
+  {const av=u=>{const L=R.FS.filter(t=>t.unit===u&&t.avg>0);if(!L.length)return 0;const w=L.filter(t=>t.r>0);const X=w.length?w:L;return X.reduce((a,t)=>a+t.avg,0)/X.length};
+   const pb=av('bag'),pl=av('bale'),kc=bk&&pb?pb/bk:0,kr=lk&&pl?pl/lk:0;
+   if(kc||kr){const kk=kc||kr,kr2=kr||kc,c1=[0,1].map(i=>co[i]*kk+ro[i]*kr2),rr=a=>nf2.format(a[0])+' – '+nf2.format(a[1]);
+     o+=`<div class="pl"><h2>كم يكلّف أكله؟</h2><div class="pres"><div>حسب أسعار علفك المسجّلة</div><div class="big2">${rr(c1)} ريال</div><div style="font-size:14px">للطلي في اليوم</div><ul>
+     ${kc?row('كيلو المركز',nf2.format(kc)+' ريال'):''}${kr?row('كيلو الخشن',nf2.format(kr)+' ريال'):''}
+     ${row('كل الطليان باليوم',rr(c1.map(x=>x*N))+' ريال','t')}${row('الطلي بالشهر',rr(c1.map(x=>x*30))+' ريال')}${row('كل الطليان بالشهر',nf.format(c1[0]*N*30)+' – '+nf.format(c1[1]*N*30)+' ريال')}</ul>
+     ${!kc||!kr?'<p class="note" style="margin:6px 0 0">'+(!kc?'ما عندي سعر المركز أو وزن البرميل، فحسبته بسعر الخشن.':'ما عندي سعر الخشن أو وزن الربطة، فحسبته بسعر المركز.')+'</p>':''}</div></div>`}
+   else o+='<p class="tip">عشان أحسب كم يكلّف أكله بالريال: اكتب فوق البرميل كم كيلو (والربطة لو عندك)، وتأكد إن عندك علف مسجّل بسعره.</p>';}
   // compare with current ration
   const FS=R.FS.filter(t=>t.r>0);
   if(FS.length){let cK=0,rK=0,miss=false;const L=FS.map(t=>{const kg=t.unit==='bag'?(bk?t.r*bk:null):(lk?t.r*lk:null);if(kg==null)miss=true;else if(t.unit==='bag')cK+=kg;else rK+=kg;
