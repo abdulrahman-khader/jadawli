@@ -145,6 +145,8 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:var(--camel);color
 .toast.on{display:flex}.toast button{min-height:36px;background:var(--camel);color:#22170f;border:0}
 .note{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+details.dh{margin-top:12px;background:#f7faf8;border-radius:14px;padding:6px 12px}details.dh summary{color:#095a51;font-weight:700;font-size:15px}
+.dhs{max-height:320px;overflow:auto}
 .rec{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#095a51;font-weight:700}.rec input{width:20px;min-height:20px;margin:0;accent-color:#0d7468}
 .recl{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 14px}.recl .h{font-weight:800;font-size:15px;margin-bottom:4px}
 .ri{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--line)}.ri:first-of-type{border-top:0}
@@ -600,6 +602,11 @@ function bpT(b){if(!b.sold&&!b.dead)return '';
   return `<div class="bp"><div class="h"><span>ربح هالدفعة لين الحين</span><b class="${b.prof>=0?'g':'r'}">${money(b.prof)}</b></div><ul>
   ${b.sold?`<li>بعت<b>${nf.format(b.sold)} طلي بـ ${nf.format(b.rev)}</b></li><li>تكلفتها<b>${nf.format(b.cogs)}</b></li>`:''}
   ${b.dead?`<li>نافق<b>${nf.format(b.dead)}</b></li>`:''}${b.dloss?`<li>خسارة نافق ما بقى أحد يشيله<b>${nf.format(b.dloss)}</b></li>`:''}</ul></div>`}
+function dayT(b){if(!b.hist||!b.hist.length)return '';const H=b.hist;let prev=n(b.price);const rows=H.map(([d,u])=>{const x={d,u,inc:u-prev};prev=u;return x}).reverse();
+  return `<details class="dh"><summary>قيمة الطلي كل يوم</summary><p class="pjn" style="margin:6px 0">القيمة = سعر الشراء (${nf.format(b.price)}) + كل اللي صرفه لين ذاك اليوم.</p>
+  <div class="dhs"><table class="ptab"><thead><tr><th>اليوم</th><th>صرف ذاك اليوم</th><th>قيمة الطلي</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${fmtD(ds(x.d))}${x.d===R.end?' <small class="g">(اليوم)</small>':''}</td><td>${x.inc>=0.005?'+ '+nf2.format(x.inc):'—'}</td><td><b>${nf.format(Math.ceil(x.u))}</b></td></tr>`).join('')}
+  <tr><td>${fmtD(b.date)} <small style="color:var(--mute)">(الشراء)</small></td><td>—</td><td><b>${nf.format(b.price)}</b></td></tr></tbody></table></div></details>`}
 function mkT(b){const mv=n(b.market),pd=pdFor(0);let t='';
   if(mv>0){const df=mv-b.unit;
     t=df>=0?`<p class="g">لو بعت اليوم بسعر الحراج تربح <b>${nf.format(df)}</b> في الطلي (المجموع ${nf.format(df*b.rem)})${pd>0?`، وبعد حوالي <b>${nf.format(Math.floor(df/pd))}</b> يوم يصير سعر الحراج ما يغطي تكلفتك`:''}.</p>`
@@ -747,6 +754,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
       ${bpT(b)}
       ${mkT(b)}
       ${projT(b)}
+      ${dayT(b)}
       <details><summary>تفاصيل التكلفة (نافق ${nf.format(b.dead)})</summary>
         <div class="bar">${parts.map(([k,v])=>`<i style="width:${(v/t*100).toFixed(2)}%;background:${PART[k].c}"></i>`).join('')}</div>
         <ul class="bl">${parts.map(([k,v])=>`<li><span style="--c:${PART[k].c}">${PART[k].n}</span><b>${nf.format(v)}</b></li>`).join('')}</ul></details>`}
