@@ -674,7 +674,7 @@ function compute(){
   const xs=[...sales,...deaths];
   const E=[];let pendT=0;
   let memoT=0;for(const e of E0){const N=Math.round(n(e.parts));
-    if(e.cat==='other'&&!e.bs&&N<2){e.memo=1;memoT+=n(e.amount);continue}
+    if((e.keep||e.cat==='other')&&!e.bs&&N<2&&e.mode!=='monthly'&&!e.unmemo){e.memo=1;memoT+=n(e.amount);continue}
     if(N>=2&&e.mode!=='monthly'){e.bs=null;const left=b=>n(b.count)-xs.filter(x=>x.batch===b.id&&x.d<=e.d).reduce((q,x)=>q+n(x.count),0);
       const el=[...B.filter(b=>b.d<=e.d&&left(b)>0),...B.filter(b=>b.d>e.d)].sort((a,b)=>a.d-b.d).slice(0,N);
       e.shares=el.map(b=>b.id);e.pend=N-el.length;pendT+=n(e.amount)*e.pend/N;
@@ -838,7 +838,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
     ...S.feedCounts.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{g:'fhist',date:x.date,t:'جرد علف: '+esc(t.name||''),c:'#a5c97a',k:'fc',id:x.id,det:'عندك '+nf1.format(x.qty)+' '+muOf(t),a:'',noEdit:true}}),
     ...S.rations.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{g:'fhist',date:x.date,t:'كمية العلف: '+esc(t.name||''),c:'#a5c97a',k:'fr',id:x.id,det:n(x.amt)?rFrac(n(x.amt))+muOf(t)+' باليوم من هاليوم':'وقف من هاليوم',a:'',noEdit:true}}),
     ...MV(),
-    ...R.EO.map(e=>{const x=EROW(e);if((x.g==='gexp'||x.g==='memo')&&e.mode!=='monthly')x.split=1;return x})
+    ...R.EO.map(e=>{const x=EROW(e);if((x.g==='gexp'||x.g==='memo')&&e.mode!=='monthly')x.split=1;if(x.g==='gexp'&&e.mode!=='monthly'&&!e.shares)x.tomemo=1;if(x.g==='memo')x.unmemo=1;return x})
   ].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   {const li=LI;
    const sc=R.spentCat||{},G=[['pen','الشبك والعامل','إيجار الشبك والعامل والكهرباء',()=>'انصرف لين اليوم '+nf.format(Math.round((sc.rent||0)+(sc.worker||0)+(sc.util||0)))],
@@ -848,7 +848,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
      ...R.B.map(b=>['b:'+b.id,esc(b.name||'دفعة'),'',I=>{const sd=I.filter(x=>x.k==='s').length,dd=I.filter(x=>x.k==='d').length,ex=I.filter(x=>x.k==='e').reduce((a,x)=>a+(x.v||0),0);return [nf.format(n(b.count))+' طلي',sd?'بيع '+nf.format(sd):'',dd?'نافق '+nf.format(dd):'',ex?'مصاريف '+nf.format(Math.round(ex)):''].filter(Boolean).join(' · ')},b])];
    window._FH=L.filter(x=>x.g==='fhist');
    $('log').innerHTML=G.map(([k,t,sub,tot,bb])=>{const I=bb?BROWS(bb):L.filter(x=>x.g===k);
-     return `<details class="lg" data-lg="${k}"${OPENL.has(k)?' open':''}><summary><div><b>${t}</b><span class="lgc">${nf.format(I.length)}</span><div class="lgs">${I.length?tot(I):sub}</div></div></summary><ul class="log">${I.length?I.map(li).join(''):'<li class="note">ما فيه شي مسجّل هنا.</li>'}</ul></details>`}).join('');}
+     return `<details class="lg" data-lg="${k}"${OPENL.has(k)?' open':''}><summary><div><b>${t}</b><span class="lgc">${nf.format(I.length)}</span><div class="lgs">${I.length?tot(I):sub}</div></div></summary><ul class="log">${I.length?I.map(li).join(''):'<li class="note">ما فيه شي مسجّل هنا.</li>'}</ul>${k==='gexp'&&I.some(x=>x.tomemo)?'<button type="button" class="bxadd" data-memoall="1" style="margin:0 0 12px;width:calc(100% - 24px);margin-inline:12px">حوّل كل المصاريف العامة للتذكير</button>':''}</details>`}).join('');}
 
   {const H=window._FH||[];const el=$('tStock');if(!el.hidden&&H.length){const d=document.createElement('details');d.className='dh fh';d.dataset.fh='1';if(OPENL.has('fh'))d.open=true;
      d.innerHTML='<summary>سجل الكمية اليومية والجرد ('+nf.format(H.length)+')</summary><ul class="log">'+H.map(LI).join('')+'</ul>';el.appendChild(d)}}
@@ -856,7 +856,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
   saleHint();deadHint();draw();
 }
 
-const LI=x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns">${x.split?`<button type="button" data-split="${esc(x.id)}">قسّم على دفعات</button>`:''}${x.mo?(x.stopped?`<button type="button" data-resume="${esc(x.id)}">شغّل</button>`:`<button type="button" data-stop="${esc(x.id)}">أوقف</button>`):''}${x.noEdit?'':`<button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button>`}<button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`;
+const LI=x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns">${x.split?`<button type="button" data-split="${esc(x.id)}">قسّم على دفعات</button>`:''}${x.tomemo?`<button type="button" data-memo="${esc(x.id)}">حوّله للتذكير</button>`:''}${x.unmemo?`<button type="button" data-unmemo="${esc(x.id)}">رجّعه ينحسب</button>`:''}${x.mo?(x.stopped?`<button type="button" data-resume="${esc(x.id)}">شغّل</button>`:`<button type="button" data-stop="${esc(x.id)}">أوقف</button>`):''}${x.noEdit?'':`<button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button>`}<button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`;
 const EROW=e=>({...(e.shares?{det0:1}:{}),g:e.memo?'memo':['rent','worker','util'].includes(e.cat)?'pen':e.bs?'bexp':'gexp',v:n(e.amount),mo:e.mode==='monthly',stopped:!!e.stop,date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:(e.memo?'ما ينحسب، للتذكير بس · ':'')+(e.shares?'مقسّم على '+nf.format(e.parts)+' دفعات'+(e.shares.length?': '+e.shares.map(id=>esc(R.byId[id]?.name||'دفعة')).join('، '):'')+(e.pend?' · باقي '+nf.format(e.pend)+' حصة للدفعات الجاية':'')+' · ':'')+(e.sub?'حصتها '+nf.format(Math.round(n(e.amount)))+' من '+nf.format(e.sub)+' حصص · ':'')+EDET(e),a:nf.format(Math.round(n(e.amount)))});
 const MV=()=>[...S.batches.map(b=>({g:'mv',bid:b.id,date:b.date,t:'شراء دفعة',c:'#0d7468',k:'b',id:b.id,det:`${esc(b.name||'دفعة')}: ${nf.format(b.count)} طلي × ${nf.format(b.price)}${n(b.weight)?' · '+nf1.format(b.weight)+' كيلو':''}`,a:nf.format(n(b.count)*n(b.price))})),
     ...R.sales.map(s=>{const b=R.byId[s.batch];const p=s.cost==null?null:(n(s.price)-s.cost)*n(s.count);
@@ -1196,6 +1196,9 @@ document.addEventListener('click',e=>{
   const db=e.target.closest('[data-dead]');if(db){fromPick=false;openSheet('fDead',db.dataset.dead);return}
   const st=e.target.closest('[data-stop]');if(st){const x=S.expenses.find(y=>y.id===st.dataset.stop);if(x){const prev=snap();x.stop=TODAY;save();render();toast('أوقفت '+(CATS[x.cat]?.n||'المصروف')+' من اليوم',prev)}return}
   const rs=e.target.closest('[data-resume]');if(rs){const x=S.expenses.find(y=>y.id===rs.dataset.resume);if(x){const prev=snap();delete x.stop;save();render();toast('رجّعت التكرار',prev)}return}
+  const mm=e.target.closest('[data-memo],[data-unmemo]');if(mm){const id=mm.dataset.memo||mm.dataset.unmemo,o=S.expenses.find(y=>y.id===id);if(!o)return;const prev=snap();
+    if(mm.dataset.memo){o.keep=1;delete o.unmemo;delete o.batches;delete o.parts}else{delete o.keep;if(o.cat==='other')o.unmemo=1}save();render();toast(mm.dataset.memo?'حوّلته للتذكير، ما عاد ينحسب':'رجّعته ينحسب في التكلفة',prev);return}
+  const ma=e.target.closest('[data-memoall]');if(ma){const prev=snap();let c=0;for(const x of R.EO)if(!x.memo&&!x.bs&&!x.shares&&x.mode!=='monthly'&&!['rent','worker','util'].includes(x.cat)){const o=S.expenses.find(y=>y.id===x.id);if(o){o.keep=1;delete o.unmemo;c++}}save();render();toast('حوّلت '+nf.format(c)+' مصروف للتذكير',prev);return}
   const sp=e.target.closest('[data-split]');if(sp){openEdit('e',sp.dataset.split);const ob=$('onBox');ob.classList.add('flash');setTimeout(()=>{ob.scrollIntoView({behavior:'smooth',block:'center'})},120);setTimeout(()=>ob.classList.remove('flash'),2200);return}
   const bx=e.target.closest('[data-bexp]');if(bx){fromPick=false;openSheet('fExp');setOn([bx.dataset.bexp]);$('r_rent').hidden=$('r_worker').hidden=$('r_util').hidden=true;return}
   const ed=e.target.closest('[data-edit]');if(ed){const[k,id]=ed.dataset.edit.split(':');openEdit(k,id);return}
