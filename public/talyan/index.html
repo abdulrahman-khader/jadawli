@@ -674,7 +674,7 @@ function compute(){
   const xs=[...sales,...deaths];
   const E=[];let pendT=0;
   let memoT=0;for(const e of E0){const N=Math.round(n(e.parts));
-    if((e.keep||e.cat==='other')&&!e.bs&&N<2&&e.mode!=='monthly'&&!e.unmemo){e.memo=1;memoT+=n(e.amount);continue}
+    if((e.keep||e.cat==='other'&&!e.bs&&N<2&&!e.unmemo)&&e.mode!=='monthly'){e.memo=1;memoT+=n(e.amount);continue}
     if(N>=2&&e.mode!=='monthly'){e.bs=null;const left=b=>n(b.count)-xs.filter(x=>x.batch===b.id&&x.d<=e.d).reduce((q,x)=>q+n(x.count),0);
       const el=[...B.filter(b=>b.d<=e.d&&left(b)>0),...B.filter(b=>b.d>e.d)].sort((a,b)=>a.d-b.d).slice(0,N);
       e.shares=el.map(b=>b.id);e.pend=N-el.length;pendT+=n(e.amount)*e.pend/N;
@@ -838,7 +838,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
     ...S.feedCounts.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{g:'fhist',date:x.date,t:'جرد علف: '+esc(t.name||''),c:'#a5c97a',k:'fc',id:x.id,det:'عندك '+nf1.format(x.qty)+' '+muOf(t),a:'',noEdit:true}}),
     ...S.rations.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{g:'fhist',date:x.date,t:'كمية العلف: '+esc(t.name||''),c:'#a5c97a',k:'fr',id:x.id,det:n(x.amt)?rFrac(n(x.amt))+muOf(t)+' باليوم من هاليوم':'وقف من هاليوم',a:'',noEdit:true}}),
     ...MV(),
-    ...R.EO.map(e=>{const x=EROW(e);if((x.g==='gexp'||x.g==='memo')&&e.mode!=='monthly')x.split=1;if(x.g==='gexp'&&e.mode!=='monthly'&&!e.shares)x.tomemo=1;if(x.g==='memo')x.unmemo=1;return x})
+    ...R.EO.map(e=>{const x=EROW(e);if((x.g==='gexp'||x.g==='memo')&&e.mode!=='monthly')x.split=1;if(x.g==='memo')x.unmemo=1;return x})
   ].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   {const li=LI;
    const sc=R.spentCat||{},G=[['pen','الشبك والعامل','إيجار الشبك والعامل والكهرباء',()=>'انصرف لين اليوم '+nf.format(Math.round((sc.rent||0)+(sc.worker||0)+(sc.util||0)))],
@@ -857,7 +857,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
 }
 
 const LI=x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns">${x.split?`<button type="button" data-split="${esc(x.id)}">قسّم على دفعات</button>`:''}${x.tomemo?`<button type="button" data-memo="${esc(x.id)}">حوّله للتذكير</button>`:''}${x.unmemo?`<button type="button" data-unmemo="${esc(x.id)}">رجّعه ينحسب</button>`:''}${x.mo?(x.stopped?`<button type="button" data-resume="${esc(x.id)}">شغّل</button>`:`<button type="button" data-stop="${esc(x.id)}">أوقف</button>`):''}${x.noEdit?'':`<button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button>`}<button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`;
-const EROW=e=>({...(e.shares?{det0:1}:{}),g:e.memo?'memo':['rent','worker','util'].includes(e.cat)?'pen':e.bs?'bexp':'gexp',v:n(e.amount),mo:e.mode==='monthly',stopped:!!e.stop,date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:(e.memo?'ما ينحسب، للتذكير بس · ':'')+(e.shares?'مقسّم على '+nf.format(e.parts)+' دفعات'+(e.shares.length?': '+e.shares.map(id=>esc(R.byId[id]?.name||'دفعة')).join('، '):'')+(e.pend?' · باقي '+nf.format(e.pend)+' حصة للدفعات الجاية':'')+' · ':'')+(e.sub?'حصتها '+nf.format(Math.round(n(e.amount)))+' من '+nf.format(e.sub)+' حصص · ':'')+EDET(e),a:nf.format(Math.round(n(e.amount)))});
+const EROW=e=>({...(!e.memo&&e.mode!=='monthly'&&!['rent','worker','util','feed'].includes(e.cat)?{tomemo:1}:{}),g:e.memo?'memo':['rent','worker','util'].includes(e.cat)?'pen':e.bs?'bexp':'gexp',v:n(e.amount),mo:e.mode==='monthly',stopped:!!e.stop,date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:(e.memo?'ما ينحسب، للتذكير بس · ':'')+(e.shares?'مقسّم على '+nf.format(e.parts)+' دفعات'+(e.shares.length?': '+e.shares.map(id=>esc(R.byId[id]?.name||'دفعة')).join('، '):'')+(e.pend?' · باقي '+nf.format(e.pend)+' حصة للدفعات الجاية':'')+' · ':'')+(e.sub?'حصتها '+nf.format(Math.round(n(e.amount)))+' من '+nf.format(e.sub)+' حصص · ':'')+EDET(e),a:nf.format(Math.round(n(e.amount)))});
 const MV=()=>[...S.batches.map(b=>({g:'mv',bid:b.id,date:b.date,t:'شراء دفعة',c:'#0d7468',k:'b',id:b.id,det:`${esc(b.name||'دفعة')}: ${nf.format(b.count)} طلي × ${nf.format(b.price)}${n(b.weight)?' · '+nf1.format(b.weight)+' كيلو':''}`,a:nf.format(n(b.count)*n(b.price))})),
     ...R.sales.map(s=>{const b=R.byId[s.batch];const p=s.cost==null?null:(n(s.price)-s.cost)*n(s.count);
       return{g:'mv',bid:s.batch,date:s.date,t:'بيع',c:'#4a90c2',k:'s',id:s.id,det:`${esc(b.name||'دفعة')}: ${nf.format(s.count)} طلي × ${nf.format(s.price)}${s.buyer?' · '+esc(s.buyer):''}${s.paid!=null&&n(s.paid)<n(s.count)*n(s.price)?' · باقي عليه '+nf.format(n(s.count)*n(s.price)-n(s.paid)):''}`,a:p==null?nf.format(n(s.count)*n(s.price)):`<span class="${p>=0?'g':'r'}">${p>=0?'ربح ':'خسارة '}${nf.format(Math.abs(p))}</span>`}}),
@@ -1141,7 +1141,7 @@ $('fExp').addEventListener('submit',e=>{e.preventDefault();const d=$('eDate').va
   if(!items.length){h.textContent='اكتب مبلغ واحد على الأقل.';return}
   if(!d){h.textContent='اختر التاريخ.';return}
   if(EDIT&&EDIT.k==='e'){const o=S.expenses.find(y=>y.id===EDIT.id);const k=o.cat,a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;
-    o.amount=a;o.date=d;o.start=stVal();o.batches=on;{const pv=partsVal();if(pv&&!($('rc_'+k)&&$('rc_'+k).checked))o.parts=pv;else delete o.parts}delete o.batch;if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k]){const rc=$('rc_'+k)&&$('rc_'+k).checked;if(rc){o.mode='monthly';delete o.days}else{o.mode='span';o.days=x*30;delete o.stop}}
+    o.amount=a;o.date=d;o.start=stVal();o.batches=on;if(on||partsVal())delete o.keep;{const pv=partsVal();if(pv&&!($('rc_'+k)&&$('rc_'+k).checked))o.parts=pv;else delete o.parts}delete o.batch;if(k==='other')o.note=note||undefined;if(k==='feed')o.est=x;else if(EX[k]){const rc=$('rc_'+k)&&$('rc_'+k).checked;if(rc){o.mode='monthly';delete o.days}else{o.mode='span';o.days=x*30;delete o.stop}}
     save();jump(d);resetExp();done('عدّلت المصروف');return}
   let t=0;for(const k of items){const a=n($('a_'+k).value),x=EX[k]?Math.max(1,Math.round(n($('x_'+k).value)||EX[k][2])):1;t+=a;
     const rc=$('rc_'+k)&&$('rc_'+k).checked;
