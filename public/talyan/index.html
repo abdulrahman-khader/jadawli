@@ -673,7 +673,8 @@ function compute(){
   const E0=S.expenses.map(e=>({...e,d:day(e.date),bs:Array.isArray(e.batches)&&e.batches.filter(id=>byId[id]).length?e.batches.filter(id=>byId[id]):(e.batch&&byId[e.batch]?[e.batch]:null)}));
   const xs=[...sales,...deaths];
   const E=[];let pendT=0;
-  for(const e of E0){const N=Math.round(n(e.parts));
+  let memoT=0;for(const e of E0){const N=Math.round(n(e.parts));
+    if(e.cat==='other'&&!e.bs&&N<2){e.memo=1;memoT+=n(e.amount);continue}
     if(N>=2&&e.mode!=='monthly'){e.bs=null;const left=b=>n(b.count)-xs.filter(x=>x.batch===b.id&&x.d<=e.d).reduce((q,x)=>q+n(x.count),0);
       const el=[...B.filter(b=>b.d<=e.d&&left(b)>0),...B.filter(b=>b.d>e.d)].sort((a,b)=>a.d-b.d).slice(0,N);
       e.shares=el.map(b=>b.id);e.pend=N-el.length;pendT+=n(e.amount)*e.pend/N;
@@ -746,7 +747,7 @@ function compute(){
   const fixedM=E.filter(e=>(e.mode==='span'||e.mode==='monthly'&&e.last>=end)&&e.cat!=='feed').sort((a,b)=>b.d-a.d).reduce((a,e)=>{if(!a.seen[e.cat]){a.seen[e.cat]=1;a.v+=e.mode==='monthly'?n(e.amount):n(e.amount)/Math.max(1,n(e.days))*30}return a},{v:0,seen:{}}).v;
   const baseCat={};for(const e of act)baseCat[e.cat]=(baseCat[e.cat]||0)+pr(e);if(feedNow)baseCat.feed=(baseCat.feed||0)+feedNow;
   const carryT=Object.values(carry).reduce((a,v)=>a+v,0);
-  R={EO:E0,pendT,carryT,carried,spentCat,actDays,FS,FBY,RAT,feedNow,ratAt,baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
+  R={EO:E0,memoT,pendT,carryT,carried,spentCat,actDays,FS,FBY,RAT,feedNow,ratAt,baseCat,HD,lambDays,feedAlloc,feedPLD:lambDays?feedAlloc/lambDays:0,fixedM,debts,owed,base,baseV,baseF,m,B,byId,sales,deaths,E,heads,rate,rateCat,M,prof,inv,lossTot,end,byCat};
 }
 
 
@@ -837,12 +838,13 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
     ...S.feedCounts.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{g:'fhist',date:x.date,t:'جرد علف: '+esc(t.name||''),c:'#a5c97a',k:'fc',id:x.id,det:'عندك '+nf1.format(x.qty)+' '+muOf(t),a:'',noEdit:true}}),
     ...S.rations.map(x=>{const t=S.feedTypes.find(y=>y.id===x.type)||{};return{g:'fhist',date:x.date,t:'كمية العلف: '+esc(t.name||''),c:'#a5c97a',k:'fr',id:x.id,det:n(x.amt)?rFrac(n(x.amt))+muOf(t)+' باليوم من هاليوم':'وقف من هاليوم',a:'',noEdit:true}}),
     ...MV(),
-    ...R.EO.map(e=>{const x=EROW(e);if(x.g==='gexp'&&e.mode!=='monthly')x.split=1;return x})
+    ...R.EO.map(e=>{const x=EROW(e);if((x.g==='gexp'||x.g==='memo')&&e.mode!=='monthly')x.split=1;return x})
   ].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   {const li=LI;
    const sc=R.spentCat||{},G=[['pen','الشبك والعامل','إيجار الشبك والعامل والكهرباء',()=>'انصرف لين اليوم '+nf.format(Math.round((sc.rent||0)+(sc.worker||0)+(sc.util||0)))],
      ['feed','شراء العلف','الكمية اليومية والجرد تلقاها في الرئيسية تحت العلف',I=>'اشتريت بـ'+nf.format(I.reduce((a,x)=>a+(x.v||0),0))+' · انصرف '+nf.format(Math.round(sc.feed||0))],
-     ['gexp','مصاريف عامة','بيطري وغيره، على كل الطليان. تطلع كمان داخل كل دفعة مع نصيبها',I=>'المجموع '+nf.format(I.reduce((a,x)=>a+(x.v||0),0))+' · تقدر تقسّم أي مصروف على دفعتين أو أكثر'],
+     ['gexp','مصاريف عامة','العلاج والبيطري على كل الطليان. تطلع كمان داخل كل دفعة مع نصيبها',I=>'المجموع '+nf.format(I.reduce((a,x)=>a+(x.v||0),0))+' · تقدر تقسّم أي مصروف على دفعتين أو أكثر'],
+     ['memo','مصاريف ثانية للتذكير','ما تنحسب في التكلفة ولا الربح. تخصمها من المكسب بنفسك',I=>'المجموع '+nf.format(I.reduce((a,x)=>a+(x.v||0),0))+' · ما تنحسب، تخصمها من المكسب بنفسك'],
      ...R.B.map(b=>['b:'+b.id,esc(b.name||'دفعة'),'',I=>{const sd=I.filter(x=>x.k==='s').length,dd=I.filter(x=>x.k==='d').length,ex=I.filter(x=>x.k==='e').reduce((a,x)=>a+(x.v||0),0);return [nf.format(n(b.count))+' طلي',sd?'بيع '+nf.format(sd):'',dd?'نافق '+nf.format(dd):'',ex?'مصاريف '+nf.format(Math.round(ex)):''].filter(Boolean).join(' · ')},b])];
    window._FH=L.filter(x=>x.g==='fhist');
    $('log').innerHTML=G.map(([k,t,sub,tot,bb])=>{const I=bb?BROWS(bb):L.filter(x=>x.g===k);
@@ -855,7 +857,7 @@ function render(){document.querySelectorAll('[data-pct]').forEach(x=>{if(documen
 }
 
 const LI=x=>`<li><div><div class="t"><span class="tag" style="--c:${x.c}"></span>${x.t}</div><div class="d">${fmtD(x.date)} · ${x.det}</div></div><div class="a">${x.a}</div><div class="btns">${x.split?`<button type="button" data-split="${esc(x.id)}">قسّم على دفعات</button>`:''}${x.mo?(x.stopped?`<button type="button" data-resume="${esc(x.id)}">شغّل</button>`:`<button type="button" data-stop="${esc(x.id)}">أوقف</button>`):''}${x.noEdit?'':`<button type="button" data-edit="${x.k}:${esc(x.id)}">تعديل</button>`}<button type="button" data-del="${x.k}:${esc(x.id)}">حذف</button></div></li>`;
-const EROW=e=>({...(e.shares?{det0:1}:{}),g:['rent','worker','util'].includes(e.cat)?'pen':e.bs?'bexp':'gexp',v:n(e.amount),mo:e.mode==='monthly',stopped:!!e.stop,date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:(e.shares?'مقسّم على '+nf.format(e.parts)+' دفعات'+(e.shares.length?': '+e.shares.map(id=>esc(R.byId[id]?.name||'دفعة')).join('، '):'')+(e.pend?' · باقي '+nf.format(e.pend)+' حصة للدفعات الجاية':'')+' · ':'')+(e.sub?'حصتها '+nf.format(Math.round(n(e.amount)))+' من '+nf.format(e.sub)+' حصص · ':'')+EDET(e),a:nf.format(Math.round(n(e.amount)))});
+const EROW=e=>({...(e.shares?{det0:1}:{}),g:e.memo?'memo':['rent','worker','util'].includes(e.cat)?'pen':e.bs?'bexp':'gexp',v:n(e.amount),mo:e.mode==='monthly',stopped:!!e.stop,date:e.date,t:(CATS[e.cat]?.n||'مصروف')+(e.note?': '+esc(e.note):''),c:CATS[e.cat]?.c||'#999',k:'e',id:e.id,det:(e.memo?'ما ينحسب، للتذكير بس · ':'')+(e.shares?'مقسّم على '+nf.format(e.parts)+' دفعات'+(e.shares.length?': '+e.shares.map(id=>esc(R.byId[id]?.name||'دفعة')).join('، '):'')+(e.pend?' · باقي '+nf.format(e.pend)+' حصة للدفعات الجاية':'')+' · ':'')+(e.sub?'حصتها '+nf.format(Math.round(n(e.amount)))+' من '+nf.format(e.sub)+' حصص · ':'')+EDET(e),a:nf.format(Math.round(n(e.amount)))});
 const MV=()=>[...S.batches.map(b=>({g:'mv',bid:b.id,date:b.date,t:'شراء دفعة',c:'#0d7468',k:'b',id:b.id,det:`${esc(b.name||'دفعة')}: ${nf.format(b.count)} طلي × ${nf.format(b.price)}${n(b.weight)?' · '+nf1.format(b.weight)+' كيلو':''}`,a:nf.format(n(b.count)*n(b.price))})),
     ...R.sales.map(s=>{const b=R.byId[s.batch];const p=s.cost==null?null:(n(s.price)-s.cost)*n(s.count);
       return{g:'mv',bid:s.batch,date:s.date,t:'بيع',c:'#4a90c2',k:'s',id:s.id,det:`${esc(b.name||'دفعة')}: ${nf.format(s.count)} طلي × ${nf.format(s.price)}${s.buyer?' · '+esc(s.buyer):''}${s.paid!=null&&n(s.paid)<n(s.count)*n(s.price)?' · باقي عليه '+nf.format(n(s.count)*n(s.price)-n(s.paid)):''}`,a:p==null?nf.format(n(s.count)*n(s.price)):`<span class="${p>=0?'g':'r'}">${p>=0?'ربح ':'خسارة '}${nf.format(Math.abs(p))}</span>`}}),
@@ -1065,7 +1067,7 @@ $('eRows').innerHTML=CK.map(k=>{const x=EX[k];return `<div class="erow" id="r_${
   <div class="eg${x?'':' one'}"><div class="money"><input id="a_${k}" type="number" min="0" inputmode="decimal" placeholder="المبلغ" aria-label="مبلغ ${CATS[k].n}"><span>ريال</span></div>
   ${x?`<label class="ex">${x[1]}<input id="x_${k}" type="number" min="1" step="1" inputmode="numeric" value="${x[2]}" aria-label="${x[1]}"></label>`:''}</div>
   ${x&&x[0]==='m'?`<label class="rec"><input type="checkbox" id="rc_${k}" data-rc="${k}"> يتكرر تلقائي كل شهر (تقدر توقفه)</label>`:''}
-  ${k==='other'?`<input id="nt_other" type="text" class="ntin" placeholder="وش هي؟ مثلاً: صيانة، نقل، ملح" aria-label="وش هو المصروف">`:''}</div>`}).join('');
+  ${k==='other'?`<input id="nt_other" type="text" class="ntin" placeholder="وش هي؟ مثلاً: صيانة، نقل، ملح" aria-label="وش هو المصروف"><p class="ntin" style="font-size:12.5px;color:var(--mute);margin:4px 0 0">«غيره» ما ينحسب في التكلفة، ينحفظ للتذكير بس. لو تبيه ينحسب اختر له دفعة.</p>`:''}</div>`}).join('');
 const rFrac=v=>v===1?'':v===0.5?'نص ':v===0.25?'ربع ':nf2.format(v)+' ';
 // ---------- feed sheet ----------
 const FTAB=['buy','cnt','rat','types'];let FTE=null,FBE=null,ftU='bag';
