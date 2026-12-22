@@ -2,13 +2,14 @@
 import { useState } from "react";
 import {
   ArrowRight, Settings, Plus, FileText, NotebookPen, Trash2, Play, Printer, FileSpreadsheet, Loader2,
-  Smartphone, LogOut, Pencil, Users, ClipboardList, BarChart3, Trophy, RefreshCw, UserX, Check, X, Download, Maximize, Minimize,
+  Smartphone, LogOut, Pencil, Users, ClipboardList, BarChart3, Trophy, RefreshCw, UserX, Check, X, Download,
 } from "lucide-react";
 import { go } from "../lib/router.js";
 import { mode } from "../lib/store.js";
 import { cn } from "../lib/utils.js";
 import { opSym } from "../lib/util.js";
 import { Button } from "./ui/button.jsx";
+import { FullscreenIcon } from "./fullscreen.jsx";
 import { Card } from "./ui/card.jsx";
 import { Badge } from "./ui/badge.jsx";
 import {
@@ -19,7 +20,7 @@ import {
 const ICONS = {
   back: ArrowRight, gear: Settings, plus: Plus, pdf: FileText, sheet: NotebookPen, trash: Trash2, play: Play,
   print: Printer, xls: FileSpreadsheet, phone: Smartphone, logout: LogOut, edit: Pencil, users: Users,
-  tests: ClipboardList, chart: BarChart3, trophy: Trophy, refresh: RefreshCw, absent: UserX, check: Check, x: X, download: Download, expand: Maximize, shrink: Minimize,
+  tests: ClipboardList, chart: BarChart3, trophy: Trophy, refresh: RefreshCw, absent: UserX, check: Check, x: X, download: Download,
 };
 export const Icon = ({ name, className }) => { const C = ICONS[name] || Plus; return <C className={className} aria-hidden="true" />; };
 
@@ -96,7 +97,7 @@ export function TopBar({ title, back, noSettings, extra }) {
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3">
           {back ? <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white" aria-label="رجوع" onClick={() => go(...back)}><ArrowRight className="size-5" /></Button> : <Logo />}
           <div className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{title}</div>
-          {extra}
+          {extra}<FullscreenIcon />
           {!noSettings && <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white" aria-label="الإعدادات" onClick={() => go("settings")}><Settings className="size-5" /></Button>}
         </div>
       </header>

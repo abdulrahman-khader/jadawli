@@ -7,6 +7,7 @@ import { planData, TRICKS, explainFact, splitFact, targetFacts } from "../lib/pl
 import { getFam } from "../lib/section.js";
 import { arithPlanData, arithTargets, arithChallenge, arithText, arithAns, explainArith, sampleSkill, SKILLS, FAM_NAME } from "../lib/arith.js";
 import { Icon, Kpi, Logo, Btn, useBusy, nextFrame, Spinner } from "../components/app.jsx";
+import { FullscreenIcon } from "../components/fullscreen.jsx";
 import { Progress } from "../components/ui/progress.jsx";
 import { Button } from "../components/ui/button.jsx";
 import { HBars, ColChart, LineChart, HeatMap, Facts } from "../components/charts.jsx";
@@ -482,6 +483,7 @@ export default function DocView({ r }) {
           title="التبديل بين ملوّن وأبيض وأسود"><span className={"bw-dot" + (bw ? " on" : "")} aria-hidden="true" /> {bw ? "أبيض وأسود" : "ملوّن"}</Button>
         <Btn variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" loading={printing} disabled={!!prog} onClick={printNow}>{!printing && <Icon name="print" />} طباعة</Btn>
         <Btn variant="warm" size="sm" loading={!!prog} onClick={download}>{!prog && <Icon name="download" />} {prog ? (prog[1] > 1 ? `صفحة ${n(prog[0])} من ${n(prog[1])}…` : "نجهّز الملف…") : "تنزيل PDF"}</Btn>
+        <FullscreenIcon />
       </div></header>
       {/* ورقة العمل في الطباعة: بدون هوامش المتصفح حتى لا يطبع الرابط والتاريخ، وكل ورقة صفحة كاملة */}
       {(kind === "sheet" || kind === "sheets") && <style>{"@page{size:A4;margin:0}"}</style>}

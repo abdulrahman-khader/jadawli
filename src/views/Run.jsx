@@ -7,7 +7,7 @@ import { Shell, Avatar, Icon, Empty, ConfirmButton } from "../components/app.jsx
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { useRemoteHost } from "../lib/remote.js";
-import { useFullscreen, FullscreenButton } from "../components/fullscreen.jsx";
+import { useRunFullscreen, FullscreenButton } from "../components/fullscreen.jsx";
 import { RemoteButton, RemoteQr, studentList } from "../components/remote-qr.jsx";
 
 const CIRC = 2 * Math.PI * 52;
@@ -18,7 +18,7 @@ export default function Run({ r }) {
   const R = useRef(null);
   if (!R.current && t) R.current = { phase: "ready", qs: makeQuestions(t), i: 0, paused: false, reveal: false, qStart: 0, pausedAt: 0, left: t.seconds * 1000, tok: 0 };
   const [, force] = useReducer((x) => x + 1, 0);
-  useFullscreen();
+  useRunFullscreen();
   // بدون وقت (seconds = ٠): لا عدّاد ولا «انتهى الوقت»، والزمن الكلي لا نهائي
   const run = R.current; const timed = t?.seconds !== 0; const total = timed ? (t?.seconds || 10) * 1000 : Infinity;
 
