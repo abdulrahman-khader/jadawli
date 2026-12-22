@@ -89,8 +89,8 @@ export function Result({ r }) {
   if (!t || !s || !rr || rr.status !== "done") return <Shell title="الإجابات" back={["home"]}><Empty title="لا توجد نتيجة" /></Shell>;
   const x = sc(rr);
   return (
-    <Shell title={s.name} back={["test", t.id]}>
-      <StudentNav list={testStudents(t).filter((z) => t.results?.[z.id]?.status === "done")} id={s.id} onGo={(sid) => go("result", t.id, null, sid, { replace: true })} />
+    <Shell title={s.name} back={["test", t.id]}
+      below={<StudentNav list={testStudents(t).filter((z) => t.results?.[z.id]?.status === "done")} id={s.id} onGo={(sid) => go("result", t.id, null, sid, { replace: true })} />}>
       <PageHead icon={<Avatar name={s.name} />} title={s.name} sub={`اختبار ${opName(t.op)} · ${fmtDate(t.date)}`}>
         <Score p={x.p} className="px-4 py-1 text-base">{n(x.c)} من {n(x.total)} · {pct(x.p)}</Score></PageHead>
       <Hint>لتعديل الدرجة اضغط على علامة أي سؤال لتحويلها من صح إلى خطأ أو العكس. التعديل يُحفظ فوراً.</Hint>

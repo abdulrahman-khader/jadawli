@@ -7,6 +7,7 @@ import { planData, TRICKS, explainFact, splitFact, targetFacts } from "../lib/pl
 import { getFam } from "../lib/section.js";
 import { arithPlanData, arithTargets, arithChallenge, arithText, arithAns, explainArith, sampleSkill, SKILLS, FAM_NAME } from "../lib/arith.js";
 import { Icon, Kpi, Logo, Btn, useBusy, nextFrame, Spinner } from "../components/app.jsx";
+import { StudentNav } from "../components/student-nav.jsx";
 import { FullscreenIcon } from "../components/fullscreen.jsx";
 import { Progress } from "../components/ui/progress.jsx";
 import { Button } from "../components/ui/button.jsx";
@@ -473,18 +474,21 @@ export default function DocView({ r }) {
   } else if (!body) body = <section className="sheet"><p>لا يوجد ما يُعرض.</p></section>;
   const who = kind === "test" ? `${db.data.classes[db.data.tests[id]?.classId]?.name || ""} ${new Date(db.data.tests[id]?.date || 0).toISOString().slice(0, 10)}`
     : kind === "class" || kind === "sheets" ? db.data.classes[id]?.name : db.data.students[id]?.name;
+  // تقرير الطالب وخطته وورقته: السهم ينقل لنفس الصفحة عند الطالب التالي (من اختُبر في هذا القسم فقط)
+  const cid = ["student", "plan", "sheet"].includes(kind) ? db.data.students[id]?.classId : null;
+  const mates = cid ? classStudents(cid).filter((s) => s.id === id || studentAgg(s.id, null, fam).done.length) : [];
   const fileName = `${title.split(" · ")[0]} - ${who || ""}`.trim();
   return (
     <>
       <header className="no-print sticky top-0 z-20 bg-band pt-[env(safe-area-inset-top)] text-white shadow-sm"><div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3">
         <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white" aria-label="رجوع" onClick={() => go(...back)}><Icon name="back" className="size-5" /></Button>
-        <div className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{title}</div>{extra}
+        <div className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{cid ? `${who} · ${title}` : title}</div>{extra}
         <Button variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" disabled={!!prog} onClick={toggleBw} aria-pressed={bw}
           title="التبديل بين ملوّن وأبيض وأسود"><span className={"bw-dot" + (bw ? " on" : "")} aria-hidden="true" /> {bw ? "أبيض وأسود" : "ملوّن"}</Button>
         <Btn variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" loading={printing} disabled={!!prog} onClick={printNow}>{!printing && <Icon name="print" />} طباعة</Btn>
         <Btn variant="warm" size="sm" loading={!!prog} onClick={download}>{!prog && <Icon name="download" />} {prog ? (prog[1] > 1 ? `صفحة ${n(prog[0])} من ${n(prog[1])}…` : "نجهّز الملف…") : "تنزيل PDF"}</Btn>
         <FullscreenIcon />
-      </div></header>
+      </div>{cid && <StudentNav list={mates} id={id} disabled={!!prog} onGo={(sid) => go("doc", sid, kind, fam, { replace: true })} />}</header>
       {/* ورقة العمل في الطباعة: بدون هوامش المتصفح حتى لا يطبع الرابط والتاريخ، وكل ورقة صفحة كاملة */}
       {(kind === "sheet" || kind === "sheets") && <style>{"@page{size:A4;margin:0}"}</style>}
       <main className={"doc" + (bw ? " bw" : "")}>{body}</main>

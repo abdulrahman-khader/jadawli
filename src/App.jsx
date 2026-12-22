@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { boot, subscribe, settings } from "./lib/store.js";
 import { parseHash } from "./lib/router.js";
+import { restorePlace } from "./lib/keep-place.js";
 import { setCfg } from "./lib/util.js";
 import { Toaster } from "./components/ui/sonner.jsx";
 import { TooltipProvider } from "./components/ui/tooltip.jsx";
@@ -24,10 +25,11 @@ function Screen() {
 
   useEffect(() => subscribe(setVer), []);
   useEffect(() => {
-    const f = () => { setRoute(parseHash()); window.scrollTo(0, 0); };
+    const f = () => { setRoute(parseHash()); };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
+  useLayoutEffect(restorePlace, [route]); // أعلى الصفحة، أو نفس المكان عند الانتقال بين الطلاب
   useEffect(() => { boot(setUser).catch(() => setUser("error")); }, []);
 
   setCfg(settings());

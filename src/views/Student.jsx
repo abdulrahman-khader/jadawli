@@ -27,8 +27,8 @@ export function Student({ r }) {
   const fam = getFam(); const c = db.data.classes[s.classId]; const a = studentAgg(s.id, null, fam); const has = a.done.length > 0;
   const skills = fam === "pm" && has ? arithPlanData(s.id)?.tbl || [] : [];
   return (
-    <Shell title={s.name} back={["class", s.classId, "students"]}>
-      <StudentNav list={classStudents(s.classId)} id={s.id} onGo={(sid) => go("student", sid, null, null, { replace: true })} />
+    <Shell title={s.name} back={["class", s.classId, "students"]}
+      below={<StudentNav list={classStudents(s.classId)} id={s.id} onGo={(sid) => go("student", sid, null, null, { replace: true })} />}>
       <PageHead icon={<Avatar name={s.name} />} title={s.name} sub={<>{c?.name} {has && <>· <Stars p={a.avg} /></>}</>}>
         <Button variant="outline" size="sm" onClick={() => setRename(!rename)}><Icon name="edit" /> تعديل الاسم</Button></PageHead>
       {rename && <Panel><form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); s.name = String(new FormData(e.currentTarget).get("name")).trim() || s.name; put("students", s); setRename(false); toast("حُفظ اسم الطالب"); }}>

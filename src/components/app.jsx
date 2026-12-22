@@ -90,7 +90,7 @@ export function ConfirmButton({ onConfirm, confirmText = "هل أنت متأكد
   );
 }
 
-export function TopBar({ title, back, noSettings, extra }) {
+export function TopBar({ title, back, noSettings, extra, below }) {
   return (
     <>
       <header className="no-print sticky top-0 z-20 bg-band pt-[env(safe-area-inset-top)] text-white shadow-sm">
@@ -99,14 +99,14 @@ export function TopBar({ title, back, noSettings, extra }) {
           <div className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{title}</div>
           {extra}<FullscreenIcon />
           {!noSettings && <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white" aria-label="الإعدادات" onClick={() => go("settings")}><Settings className="size-5" /></Button>}
-        </div>
+        </div>{below}
       </header>
       {mode === "local" && <div className="no-print bg-warm px-4 py-1.5 text-center text-sm text-warm-foreground">وضع تجريبي: البيانات محفوظة على هذا الجهاز فقط حتى يُربط الموقع بـ Firebase.</div>}
     </>
   );
 }
-export function Shell({ title, back, noSettings, children }) {
-  return <><TopBar title={title} back={back} noSettings={noSettings} /><main className="mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-5 pb-16">{children}</main></>;
+export function Shell({ title, back, noSettings, below, children }) {
+  return <><TopBar title={title} back={back} noSettings={noSettings} below={below} /><main className="mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-5 pb-16">{children}</main></>;
 }
 export function PageHead({ icon, title, sub, children }) {
   return (
