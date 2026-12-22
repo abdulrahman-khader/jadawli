@@ -109,6 +109,19 @@ table.tbl{border-collapse:collapse;width:100%;font-size:.9rem}
 .reveal.ok b{color:var(--good)} .reveal.no b{color:var(--bad)}
 .done-score{font-family:var(--f-display);font-size:3.6rem;font-weight:700;line-height:1}
 
+.run-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+/* ملء الشاشة أثناء الاختبار: المقاسات من ارتفاع الشاشة حتى يظهر كل شيء بدون تمرير */
+html.fs header,html.fs .demo{display:none}
+html.fs main{max-width:none;min-height:100vh;min-height:100dvh;padding:2vh 4vw;justify-content:center}
+html.fs .run{max-width:1500px;gap:2vh}
+html.fs .run-name{font-size:clamp(1.15rem,4vh,2.4rem)}
+html.fs .run-top{font-size:clamp(1rem,3vh,1.8rem)}
+html.fs .timer-ring{width:20vh;height:20vh}
+html.fs .timer-ring .secs{font-size:8vh}
+html.fs .question{font-size:min(12vw,22vh);padding:2vh 2vw}
+html.fs .mk{padding:3vh 10px;font-size:clamp(1.5rem,5vh,3rem)}
+html.fs .reveal b{font-size:clamp(1.6rem,5vh,3rem)}
+
 /* ===== A4 documents (PDF) — fixed light paper look in every theme ===== */
 .doc{--bg:#F0F5F3;--card:#FFFFFF;--ink:#132B25;--muted-foreground:#5A6E67;--line:#D9E4DF;--primary:#0F6E5C;--on-primary:#fff;--soft:#E0F1EB;
   --pencil:#F59A2E;--on-pencil:#2B1500;--div:#2F6FD6;--div-soft:#E4EDFC;--good:#1E8F50;--bad:#D8432F;--chip:#EAF1EE;

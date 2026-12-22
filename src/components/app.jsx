@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   ArrowRight, Settings, Plus, FileText, NotebookPen, Trash2, Play, Printer, FileSpreadsheet, Loader2,
-  Smartphone, LogOut, Pencil, Users, ClipboardList, BarChart3, Trophy, RefreshCw, UserX, Check, X, Download,
+  Smartphone, LogOut, Pencil, Users, ClipboardList, BarChart3, Trophy, RefreshCw, UserX, Check, X, Download, Maximize, Minimize,
 } from "lucide-react";
 import { go } from "../lib/router.js";
 import { mode } from "../lib/store.js";
@@ -19,7 +19,7 @@ import {
 const ICONS = {
   back: ArrowRight, gear: Settings, plus: Plus, pdf: FileText, sheet: NotebookPen, trash: Trash2, play: Play,
   print: Printer, xls: FileSpreadsheet, phone: Smartphone, logout: LogOut, edit: Pencil, users: Users,
-  tests: ClipboardList, chart: BarChart3, trophy: Trophy, refresh: RefreshCw, absent: UserX, check: Check, x: X, download: Download,
+  tests: ClipboardList, chart: BarChart3, trophy: Trophy, refresh: RefreshCw, absent: UserX, check: Check, x: X, download: Download, expand: Maximize, shrink: Minimize,
 };
 export const Icon = ({ name, className }) => { const C = ICONS[name] || Plus; return <C className={className} aria-hidden="true" />; };
 
