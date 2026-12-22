@@ -9,6 +9,7 @@ import { testStats, testStudents, sc, qText, qAns, qPlain } from "../lib/stats.j
 import {
   Shell, Avatar, Icon, Empty, Kpi, OpTag, ConfirmButton, PageHead, Panel, List, Row, RowMain, RowActions, Score, Btn, useBusy, nextFrame, Hint,
 } from "../components/app.jsx";
+import { StudentNav } from "../components/student-nav.jsx";
 import { ColChart, Facts } from "../components/charts.jsx";
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
@@ -89,6 +90,7 @@ export function Result({ r }) {
   const x = sc(rr);
   return (
     <Shell title={s.name} back={["test", t.id]}>
+      <StudentNav list={testStudents(t).filter((z) => t.results?.[z.id]?.status === "done")} id={s.id} onGo={(sid) => go("result", t.id, null, sid, { replace: true })} />
       <PageHead icon={<Avatar name={s.name} />} title={s.name} sub={`اختبار ${opName(t.op)} · ${fmtDate(t.date)}`}>
         <Score p={x.p} className="px-4 py-1 text-base">{n(x.c)} من {n(x.total)} · {pct(x.p)}</Score></PageHead>
       <Hint>لتعديل الدرجة اضغط على علامة أي سؤال لتحويلها من صح إلى خطأ أو العكس. التعديل يُحفظ فوراً.</Hint>

@@ -5,6 +5,7 @@ import { n, pct, secs, opName, fmtDate, toast, testScope } from "../lib/util.js"
 import { studentAgg, classStudents, pctG, gradeOf } from "../lib/stats.js";
 import { arithPlanData } from "../lib/arith.js";
 import { getFam, FAM_NAME } from "../lib/section.js";
+import { StudentNav } from "../components/student-nav.jsx";
 import { SectionSwitch } from "../components/section.jsx";
 import {
   Shell, Avatar, Stars, Icon, Empty, Kpi, OpTag, PageHead, Panel, List, Row, RowMain, RowActions, Score, Btn, useBusy, nextFrame, Hint,
@@ -27,6 +28,7 @@ export function Student({ r }) {
   const skills = fam === "pm" && has ? arithPlanData(s.id)?.tbl || [] : [];
   return (
     <Shell title={s.name} back={["class", s.classId, "students"]}>
+      <StudentNav list={classStudents(s.classId)} id={s.id} onGo={(sid) => go("student", sid, null, null, { replace: true })} />
       <PageHead icon={<Avatar name={s.name} />} title={s.name} sub={<>{c?.name} {has && <>· <Stars p={a.avg} /></>}</>}>
         <Button variant="outline" size="sm" onClick={() => setRename(!rename)}><Icon name="edit" /> تعديل الاسم</Button></PageHead>
       {rename && <Panel><form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); s.name = String(new FormData(e.currentTarget).get("name")).trim() || s.name; put("students", s); setRename(false); toast("حُفظ اسم الطالب"); }}>
