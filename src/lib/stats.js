@@ -1,6 +1,6 @@
 // الحسابات: الدرجات، الإحصاءات، توليد الأسئلة
 import { db } from "./store.js";
-import { n, pct, grade, fmtDate, shuffle, T10, isTables, testLevels } from "./util.js";
+import { n, pct, grade, opName, fmtDate, shuffle, T10, isTables, testLevels } from "./util.js";
 
 export const classStudents = (cid) => Object.values(db.data.students).filter((s) => s.classId === cid).sort((a, b) => a.name.localeCompare(b.name, "ar"));
 // ترتيب الطلاب في الاختبار: أبجدي، أو عشوائي إذا اختاره المعلم (t.shuffle). العشوائي ثابت لكل اختبار
@@ -9,6 +9,9 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h =
 export const testStudents = (t) => { const ss = classStudents(t.classId); return t.shuffle ? ss.sort((a, b) => hash(t.id + a.id) - hash(t.id + b.id)) : ss; };
 // fam: "x" أو "pm" لاختبارات قسم واحد فقط
 export const classTests = (cid, fam) => Object.values(db.data.tests).filter((t) => t.classId === cid && (!fam || (fam === "x") === isTables(t.op))).sort((a, b) => b.date - a.date);
+
+// للتنقل بين اختبارات الفصل بالسهم: نفس القسم، من الأقدم إلى الأحدث
+export const testMates = (t) => classTests(t.classId, isTables(t.op) ? "x" : "pm").reverse().map((x) => ({ id: x.id, name: `${opName(x.op)} · ${fmtDate(x.date, true)}` }));
 
 // عدد الأسئلة المشترك بين النتائج (مثل ١٠)، أو null إذا اختلف من اختبار لآخر
 export const commonTotal = (xs) => { const s = new Set(xs.map((x) => x.total)); return s.size === 1 ? [...s][0] : null; };

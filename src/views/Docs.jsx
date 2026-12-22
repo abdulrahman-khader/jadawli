@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { db, settings, displayName } from "../lib/store.js";
 import { go, bulk } from "../lib/router.js";
 import { n, pct, secs, grade, opName, fmtDate, shuffle, scoreColor, T10, toast, testScope, isTables, timeText } from "../lib/util.js";
-import { testStats, sc, qText, classStudents, classAgg, reportIds, periodText, studentAgg, pctG, gradeOf } from "../lib/stats.js";
+import { testMates, testStats, sc, qText, classStudents, classAgg, reportIds, periodText, studentAgg, pctG, gradeOf } from "../lib/stats.js";
 import { planData, TRICKS, explainFact, splitFact, targetFacts } from "../lib/plan.js";
 import { getFam } from "../lib/section.js";
 import { arithPlanData, arithTargets, arithChallenge, arithText, arithAns, explainArith, sampleSkill, SKILLS, FAM_NAME } from "../lib/arith.js";
@@ -488,7 +488,8 @@ export default function DocView({ r }) {
         <Btn variant="ghost" size="sm" className="bg-white/14 text-white hover:bg-white/24 hover:text-white" loading={printing} disabled={!!prog} onClick={printNow}>{!printing && <Icon name="print" />} طباعة</Btn>
         <Btn variant="warm" size="sm" loading={!!prog} onClick={download}>{!prog && <Icon name="download" />} {prog ? (prog[1] > 1 ? `صفحة ${n(prog[0])} من ${n(prog[1])}…` : "نجهّز الملف…") : "تنزيل PDF"}</Btn>
         <FullscreenIcon />
-      </div>{cid && <StudentNav list={mates} id={id} disabled={!!prog} onGo={(sid) => go("doc", sid, kind, fam, { replace: true })} />}</header>
+      </div>{cid && <StudentNav list={mates} id={id} disabled={!!prog} onGo={(sid) => go("doc", sid, kind, fam, { replace: true })} />}
+        {kind === "test" && db.data.tests[id] && <StudentNav what="اختبار" list={testMates(db.data.tests[id])} id={id} disabled={!!prog} onGo={(tid) => go("doc", tid, kind, null, { replace: true })} />}</header>
       {/* ورقة العمل في الطباعة: بدون هوامش المتصفح حتى لا يطبع الرابط والتاريخ، وكل ورقة صفحة كاملة */}
       {(kind === "sheet" || kind === "sheets") && <style>{"@page{size:A4;margin:0}"}</style>}
       <main className={"doc" + (bw ? " bw" : "")}>{body}</main>

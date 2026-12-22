@@ -5,7 +5,7 @@ import { famOf, setFam } from "../lib/section.js";
 import { RemoteButton, RemoteQr, studentList } from "../components/remote-qr.jsx";
 import { go } from "../lib/router.js";
 import { n, pct, secs, grade, toast, opName, fmtDate, downloadCSV, isAr, testScope, isTables, timeText } from "../lib/util.js";
-import { testStats, testStudents, sc, qText, qAns, qPlain } from "../lib/stats.js";
+import { testStats, testStudents, testMates, sc, qText, qAns, qPlain } from "../lib/stats.js";
 import {
   Shell, Avatar, Icon, Empty, Kpi, OpTag, ConfirmButton, PageHead, Panel, List, Row, RowMain, RowActions, Score, Btn, useBusy, nextFrame, Hint,
 } from "../components/app.jsx";
@@ -41,7 +41,8 @@ export default function TestView({ r }) {
     downloadCSV(`اختبار ${opName(t.op)} - ${c?.name || ""} - ${new Date(t.date).toISOString().slice(0, 10)}`, rows); toast("نُزّل ملف Excel");
   });
   return (
-    <Shell title={`اختبار ${opName(t.op)}`} back={["class", t.classId, "tests"]}>
+    <Shell title={`اختبار ${opName(t.op)}`} back={["class", t.classId, "tests"]}
+      below={<StudentNav what="اختبار" list={testMates(t)} id={t.id} onGo={(id) => go("test", id, null, null, { replace: true })} />}>
       <PageHead icon={<OpTag op={t.op} />} title={`اختبار ${opName(t.op)} · ${c?.name || ""}`} sub={fmtDate(t.date)} />
       <div className="flex flex-wrap gap-1.5"><Badge className={t.op === "div" ? "bg-div-soft text-div" : isTables(t.op) ? "bg-secondary text-primary" : "bg-warm/30 text-foreground"}>{testScope(t)}</Badge>
         <Badge variant="outline">{n(t.count)} سؤال</Badge><Badge variant="outline">{timeText(t)}</Badge>{t.shuffle && <Badge variant="outline">ترتيب عشوائي</Badge>}{t.strict && <Badge className="bg-warm/30 text-foreground">استبعاد نهائي</Badge>}</div>

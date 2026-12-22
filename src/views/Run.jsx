@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { useRemoteHost } from "../lib/remote.js";
 import { useRunFullscreen, FullscreenButton } from "../components/fullscreen.jsx";
+import { StudentNav } from "../components/student-nav.jsx";
 import { RemoteButton, RemoteQr, studentList } from "../components/remote-qr.jsx";
 
 const CIRC = 2 * Math.PI * 52;
@@ -114,6 +115,10 @@ export default function Run({ r }) {
   const remoteBtn = <div className="run-tools"><FullscreenButton /><RemoteButton onClick={() => setQrOpen(true)} /></div>;
   const qrModal = <RemoteQr open={qrOpen} onClose={() => setQrOpen(false)} />;
 
+  // السهم بين الطلاب قبل البدء وبعد الانتهاء: من لم يُختبر فقط (حتى لا تُستبدل نتيجة بالغلط).
+  // سهما الكيبورد قبل البدء فقط، لأنهما أثناء الاختبار صح/خطأ وقد تتأخر آخر ضغطة
+  const nav = () => <StudentNav plain keys={run.phase === "ready" && !qrOpen} list={testStudents(t).filter((z) => z.id === s.id || !t.results?.[z.id])} id={s.id} onGo={(sid) => go("run", t.id, null, sid, { replace: true })} />;
+
   if (!t || !s) return <Shell title="الاختبار" back={["home"]}><Empty title="الاختبار أو الطالب غير موجود" /></Shell>;
   const back = ["test", t.id];
 
@@ -124,7 +129,7 @@ export default function Run({ r }) {
       <p>{n(run.qs.length)} سؤالاً · {timed ? `${n(t.seconds)} ثوانٍ لكل سؤال. إذا انتهى الوقت يُحسب السؤال خطأ.` : "بدون وقت: السؤال يبقى حتى تضغط صح أو خطأ."}</p>
       <Button variant="warm" size="xl" className="h-16 text-xl" disabled={!run.qs.length}
         onClick={() => { run.phase = "q"; begin(); }}><Icon name="play" /> ابدأ الآن</Button>
-      {remoteBtn}
+      {remoteBtn}{nav()}
     </div>{qrModal}</Shell>
   );
 
@@ -142,7 +147,7 @@ export default function Run({ r }) {
           <Button variant="outline" onClick={() => go("result", t.id, null, s.id)}>مراجعة وتعديل الدرجة</Button>
           <Button variant="outline" onClick={() => go("test", t.id)}>قائمة الطلاب</Button>
         </div>
-        {remoteBtn}
+        {remoteBtn}{nav()}
       </div>{qrModal}</Shell>
     );
   }
